@@ -1,0 +1,7 @@
+# Data guide
+
+`nodes.csv` contains approximate city-centre map points, not terminal coordinates. Road and rail access fields cover pickup/access and delivery/egress at the selected OD endpoints. Their starter values are zero placeholders and must be replaced with sourced data. `links.csv` contains candidate adjacent segments for an instructional road/rail network. Values marked `scenario` are assumptions for demonstrating the optimization; they are not validated observations. Road uses the Smart Freight Centre India WTW reference factor of 66.3 g CO₂e/t-km for the 30–50 MT GVW heavy commercial vehicle class; rail uses its average WTW reference factor of 10.6 g CO₂e/t-km. Match vehicle class/service to the actual shipment and review the source's data period and limitations before treating these as lane-specific factors.
+
+Units: distance is route-km; cost is INR per tonne-km; fixed cost and access cost are INR per tonne; time is elapsed days per leg/access event; emissions is g CO₂e per tonne-km for transport legs and g CO₂e per tonne for access/transfer events; capacity is tonnes per day. The optimizer converts access/transfer emissions from g/tonne to kg/tonne when summing totals.
+
+When adding real data, keep raw downloads separate from normalized data and add a row in `source_log.csv` with URL, publisher, access date, extraction/page/table, coverage, license, and transformation. Never use a different unit without documenting conversion. Maintain `data_class` as `scenario`, `simulated`, or `observed`.

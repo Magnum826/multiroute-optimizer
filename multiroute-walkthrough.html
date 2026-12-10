@@ -1,0 +1,228 @@
+<div id="multiroute-walkthrough">
+  <style>
+    #multiroute-walkthrough {
+      color: var(--foreground);
+      display: grid;
+      gap: calc(var(--font-size-base) * 1);
+      width: 100%;
+    }
+    #multiroute-walkthrough .text-small { color: var(--muted-foreground); }
+    #multiroute-walkthrough .viz-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(var(--font-size-base) * 1);
+    }
+    #multiroute-walkthrough .weight-control { display: grid; gap: calc(var(--font-size-base) * 0.25); }
+    #multiroute-walkthrough .form-label { color: var(--foreground); }
+    #multiroute-walkthrough output { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+    #multiroute-walkthrough .route-map { display: block; width: 100%; height: auto; }
+    #multiroute-walkthrough .route-map.mobile { display: none; }
+    #multiroute-walkthrough .route-map.desktop { display: block; }
+    #multiroute-walkthrough .route-map text { fill: var(--foreground); }
+    #multiroute-walkthrough .route-map .minor { fill: var(--muted-foreground); }
+    #multiroute-walkthrough .road-line { stroke: var(--viz-series-2); }
+    #multiroute-walkthrough .rail-line { stroke: var(--viz-series-1); }
+    #multiroute-walkthrough .road-node { fill: var(--viz-series-2); }
+    #multiroute-walkthrough .rail-node { fill: var(--viz-series-1); }
+    #multiroute-walkthrough .route-line { fill: none; stroke-width: 2; opacity: 0.35; }
+    #multiroute-walkthrough .route-line.active { stroke-width: 3.5; opacity: 1; }
+    #multiroute-walkthrough .route-node { opacity: 0.4; }
+    #multiroute-walkthrough .route-node.active { opacity: 1; }
+    #multiroute-walkthrough .metric-table { width: 100%; border-collapse: collapse; }
+    #multiroute-walkthrough .metric-table th,
+    #multiroute-walkthrough .metric-table td {
+      padding: calc(var(--font-size-base) * 0.5);
+      border-bottom: 1px solid color-mix(in srgb, var(--foreground) 16%, var(--background));
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+    #multiroute-walkthrough .metric-table th { color: var(--muted-foreground); font-weight: 500; }
+    #multiroute-walkthrough .metric-table tr.selected td:first-child { color: var(--primary); font-weight: 500; }
+    #multiroute-walkthrough .state-line { margin: 0; min-height: 1.4em; }
+    @media (max-width: 560px) {
+      #multiroute-walkthrough .viz-controls { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      #multiroute-walkthrough .route-map.desktop { display: none; }
+      #multiroute-walkthrough .route-map.mobile { display: block; max-width: 320px; margin-inline: auto; }
+    }
+  </style>
+
+  <p class="text-small">Learning view · 100 tonnes/day · direct road versus rail. The full optimizer also models transfers and link capacities.</p>
+
+  <div class="viz-controls" aria-label="Objective weights">
+    <label class="weight-control">
+      <span class="form-label">Cost weight <output id="mr-cost-value">40%</output></span>
+      <input id="mr-cost" class="form-range" type="range" min="0" max="100" value="40" aria-label="Cost weight">
+    </label>
+    <label class="weight-control">
+      <span class="form-label">Time weight <output id="mr-time-value">30%</output></span>
+      <input id="mr-time" class="form-range" type="range" min="0" max="100" value="30" aria-label="Time weight">
+    </label>
+    <label class="weight-control">
+      <span class="form-label">Emissions weight <output id="mr-emissions-value">30%</output></span>
+      <input id="mr-emissions" class="form-range" type="range" min="0" max="100" value="30" aria-label="Emissions weight">
+    </label>
+  </div>
+
+  <svg class="route-map desktop" viewBox="0 0 736 194" role="img" aria-labelledby="mr-title mr-desc">
+    <title id="mr-title">Road and rail shipment paths from Mumbai to Ahmedabad</title>
+    <desc id="mr-desc">Two parallel paths pass through Surat and Vadodara. The brighter path has the lower weighted score for the current slider settings.</desc>
+    <defs>
+      <marker id="mr-road-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M1 1L7 4 1 7" fill="none" stroke="var(--viz-series-2)" stroke-width="1.4"></path>
+      </marker>
+      <marker id="mr-rail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M1 1L7 4 1 7" fill="none" stroke="var(--viz-series-1)" stroke-width="1.4"></path>
+      </marker>
+    </defs>
+    <text x="14" y="59">ROAD</text>
+    <text x="14" y="137">RAIL</text>
+    <g class="road-line route-line active" id="mr-road-path" fill="none" stroke-width="2" marker-end="url(#mr-road-arrow)">
+      <line x1="135" y1="55" x2="303" y2="55"></line>
+      <line x1="319" y1="55" x2="487" y2="55"></line>
+      <line x1="503" y1="55" x2="671" y2="55"></line>
+    </g>
+    <g class="rail-line route-line" id="mr-rail-path" fill="none" stroke-width="2" marker-end="url(#mr-rail-arrow)">
+      <line x1="135" y1="133" x2="303" y2="133"></line>
+      <line x1="319" y1="133" x2="487" y2="133"></line>
+      <line x1="503" y1="133" x2="671" y2="133"></line>
+    </g>
+    <g class="road-node route-node active" id="mr-road-nodes">
+      <circle cx="127" cy="55" r="6"></circle><circle cx="311" cy="55" r="6"></circle><circle cx="495" cy="55" r="6"></circle><circle cx="679" cy="55" r="6"></circle>
+    </g>
+    <g class="rail-node route-node" id="mr-rail-nodes">
+      <circle cx="127" cy="133" r="6"></circle><circle cx="311" cy="133" r="6"></circle><circle cx="495" cy="133" r="6"></circle><circle cx="679" cy="133" r="6"></circle>
+    </g>
+    <g class="minor">
+      <text x="127" y="83" text-anchor="middle">Mumbai</text><text x="311" y="83" text-anchor="middle">Surat</text><text x="495" y="83" text-anchor="middle">Vadodara</text><text x="679" y="83" text-anchor="middle">Ahmedabad</text>
+      <text x="127" y="161" text-anchor="middle">Mumbai</text><text x="311" y="161" text-anchor="middle">Surat</text><text x="495" y="161" text-anchor="middle">Vadodara</text><text x="679" y="161" text-anchor="middle">Ahmedabad</text>
+    </g>
+  </svg>
+
+  <svg class="route-map mobile" viewBox="0 0 320 272" role="img" aria-label="Road and rail paths from Mumbai through Surat and Vadodara to Ahmedabad">
+    <defs>
+      <marker id="mr-mobile-road-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M1 1L7 4 1 7" fill="none" stroke="var(--viz-series-2)" stroke-width="1.4"></path>
+      </marker>
+      <marker id="mr-mobile-rail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M1 1L7 4 1 7" fill="none" stroke="var(--viz-series-1)" stroke-width="1.4"></path>
+      </marker>
+    </defs>
+    <text x="12" y="30">ROAD</text>
+    <g class="road-line route-line active" id="mr-mobile-road-path" fill="none" stroke-width="2" marker-end="url(#mr-mobile-road-arrow)">
+      <line x1="57" y1="82" x2="112" y2="82"></line><line x1="128" y1="82" x2="182" y2="82"></line><line x1="198" y1="82" x2="260" y2="82"></line>
+    </g>
+    <g class="road-node route-node active" id="mr-mobile-road-nodes">
+      <circle cx="50" cy="82" r="6"></circle><circle cx="120" cy="82" r="6"></circle><circle cx="190" cy="82" r="6"></circle><circle cx="268" cy="82" r="6"></circle>
+    </g>
+    <g class="minor">
+      <text x="50" y="61" text-anchor="middle">Mumbai</text><text x="120" y="61" text-anchor="middle">Surat</text><text x="190" y="61" text-anchor="middle">Vadodara</text><text x="268" y="61" text-anchor="middle">Ahmedabad</text>
+    </g>
+    <text x="12" y="164">RAIL</text>
+    <g class="rail-line route-line" id="mr-mobile-rail-path" fill="none" stroke-width="2" marker-end="url(#mr-mobile-rail-arrow)">
+      <line x1="57" y1="218" x2="112" y2="218"></line><line x1="128" y1="218" x2="182" y2="218"></line><line x1="198" y1="218" x2="260" y2="218"></line>
+    </g>
+    <g class="rail-node route-node" id="mr-mobile-rail-nodes">
+      <circle cx="50" cy="218" r="6"></circle><circle cx="120" cy="218" r="6"></circle><circle cx="190" cy="218" r="6"></circle><circle cx="268" cy="218" r="6"></circle>
+    </g>
+    <g class="minor">
+      <text x="50" y="197" text-anchor="middle">Mumbai</text><text x="120" y="197" text-anchor="middle">Surat</text><text x="190" y="197" text-anchor="middle">Vadodara</text><text x="268" y="197" text-anchor="middle">Ahmedabad</text>
+    </g>
+  </svg>
+
+  <table class="metric-table" aria-label="Direct road and rail comparison for the example shipment">
+    <thead>
+      <tr><th>Mode</th><th>Cost / tonne</th><th>Time</th><th>Emissions / tonne</th><th>Weighted score</th></tr>
+    </thead>
+    <tbody>
+      <tr id="mr-road-row"><td>Road</td><td>₹1,776</td><td>1.12 days</td><td>36.80 kg CO₂e</td><td id="mr-road-score">1.000</td></tr>
+      <tr id="mr-rail-row"><td>Rail</td><td>₹954</td><td>1.90 days</td><td>5.62 kg CO₂e</td><td id="mr-rail-score">0.769</td></tr>
+    </tbody>
+  </table>
+  <p id="mr-state" class="state-line" aria-live="polite">At these weights, the example favors rail: cheaper and lower-emission, with more transit time.</p>
+  <p class="text-small">Scores compare each mode with the road baseline, then apply the weights. This teaching example excludes transfer and access charges; the starter project also has zero access placeholders.</p>
+
+  <script>
+    (function () {
+      const root = document.getElementById("multiroute-walkthrough");
+      if (!root) return;
+      const cost = root.querySelector("#mr-cost");
+      const time = root.querySelector("#mr-time");
+      const emissions = root.querySelector("#mr-emissions");
+      const roadPath = root.querySelector("#mr-road-path");
+      const railPath = root.querySelector("#mr-rail-path");
+      const roadNodes = root.querySelector("#mr-road-nodes");
+      const railNodes = root.querySelector("#mr-rail-nodes");
+      const mobileRoadPath = root.querySelector("#mr-mobile-road-path");
+      const mobileRailPath = root.querySelector("#mr-mobile-rail-path");
+      const mobileRoadNodes = root.querySelector("#mr-mobile-road-nodes");
+      const mobileRailNodes = root.querySelector("#mr-mobile-rail-nodes");
+      const roadRow = root.querySelector("#mr-road-row");
+      const railRow = root.querySelector("#mr-rail-row");
+      const state = root.querySelector("#mr-state");
+      const road = { cost: 1776, time: 1.12, emissions: 36.7965 };
+      const rail = { cost: 954, time: 1.90, emissions: 5.618 };
+      const saved = window.openai && window.openai.widgetState ? window.openai.widgetState.modelContent : null;
+      function restoreValue(key, fallback) {
+        const value = saved && typeof saved === "object" ? Number(saved[key]) : NaN;
+        return Number.isFinite(value) && value >= 0 && value <= 100 ? value : fallback;
+      }
+      if (saved && typeof saved === "object") {
+        cost.value = restoreValue("cost", 40);
+        time.value = restoreValue("time", 30);
+        emissions.value = restoreValue("emissions", 30);
+      }
+      function update(save) {
+        const raw = [Number(cost.value), Number(time.value), Number(emissions.value)];
+        const sum = raw.reduce(function (a, b) { return a + b; }, 0);
+        const w = sum ? raw.map(function (v) { return v / sum; }) : [0, 0, 0];
+        root.querySelector("#mr-cost-value").textContent = Math.round(w[0] * 100) + "%";
+        root.querySelector("#mr-time-value").textContent = Math.round(w[1] * 100) + "%";
+        root.querySelector("#mr-emissions-value").textContent = Math.round(w[2] * 100) + "%";
+        const roadScore = w[0] + w[1] + w[2];
+        const railScore = w[0] * rail.cost / road.cost + w[1] * rail.time / road.time + w[2] * rail.emissions / road.emissions;
+        root.querySelector("#mr-road-score").textContent = roadScore.toFixed(3);
+        root.querySelector("#mr-rail-score").textContent = railScore.toFixed(3);
+        const chooseRail = sum > 0 && railScore < roadScore;
+        roadPath.classList.toggle("active", !chooseRail);
+        roadNodes.classList.toggle("active", !chooseRail);
+        railPath.classList.toggle("active", chooseRail);
+        railNodes.classList.toggle("active", chooseRail);
+        mobileRoadPath.classList.toggle("active", !chooseRail);
+        mobileRoadNodes.classList.toggle("active", !chooseRail);
+        mobileRailPath.classList.toggle("active", chooseRail);
+        mobileRailNodes.classList.toggle("active", chooseRail);
+        roadRow.classList.toggle("selected", !chooseRail);
+        railRow.classList.toggle("selected", chooseRail);
+        if (!sum) {
+          state.textContent = "Set at least one weight above zero to compare the paths.";
+        } else if (chooseRail) {
+          state.textContent = "At these weights, the example favors rail: cheaper and lower-emission, with more transit time.";
+        } else {
+          state.textContent = "At these weights, the example favors road because the higher time priority outweighs rail's cost and emissions advantages.";
+        }
+        if (save && window.openai && typeof window.openai.setWidgetState === "function") {
+          window.openai.setWidgetState({
+            modelContent: { cost: Number(cost.value), time: Number(time.value), emissions: Number(emissions.value) },
+            privateContent: null
+          }).catch(function () {});
+        }
+      }
+      [cost, time, emissions].forEach(function (input) {
+        input.addEventListener("input", function () { update(true); });
+      });
+      document.addEventListener("openai:set_globals", function (event) {
+        const widgetState = event.detail && event.detail.globals ? event.detail.globals.widgetState : null;
+        const model = widgetState ? widgetState.modelContent : null;
+        if (model && typeof model === "object") {
+          cost.value = Number.isFinite(Number(model.cost)) && Number(model.cost) >= 0 && Number(model.cost) <= 100 ? Number(model.cost) : 40;
+          time.value = Number.isFinite(Number(model.time)) && Number(model.time) >= 0 && Number(model.time) <= 100 ? Number(model.time) : 30;
+          emissions.value = Number.isFinite(Number(model.emissions)) && Number(model.emissions) >= 0 && Number(model.emissions) <= 100 ? Number(model.emissions) : 30;
+          update(false);
+        }
+      });
+      update(false);
+    })();
+  </script>
+</div>
