@@ -13,6 +13,8 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
+For a presentation without installing Python packages, open `dashboard.html` directly in a browser. It is a self-contained interactive demo with scenario controls, an editable supplier table, and a print-to-PDF button. Add, remove, or change company offers; edits are saved in that browser on that computer when local storage is available. It approximates the optimizer with a transparent weighted supplier ranking; use `app.py` for the full linear-programming prototype.
+
 ## Features
 
 - Guided “How it works” dashboard showing the order-target calculation, supplier eligibility, optimization priorities, supplier allocation chart, and simulation results.

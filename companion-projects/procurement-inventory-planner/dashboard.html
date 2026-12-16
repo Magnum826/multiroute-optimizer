@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SupplyShield | Procurement & Inventory Dashboard</title>
+<style>
+:root{--ink:#17324d;--muted:#60758b;--line:#dce5ec;--paper:#f3f6f8;--white:#fff;--blue:#315d78;--teal:#48a48a;--orange:#df8b3d;--red:#b74e4e;--soft:#eaf1f5;--shadow:0 12px 28px rgba(25,53,75,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}header{background:linear-gradient(120deg,#17324d,#315d78);color:white;padding:26px max(22px,calc((100vw - 1440px)/2));display:flex;justify-content:space-between;align-items:center;gap:20px}header h1{margin:0;font-size:clamp(24px,3vw,34px);letter-spacing:-.04em}header p{margin:5px 0 0;color:#d1e2ed}.brand{display:flex;gap:14px;align-items:center}.brand-mark{width:48px;height:48px;border-radius:15px;background:#ffffff20;display:grid;place-items:center;font-size:25px}.header-actions{display:flex;gap:10px;align-items:center}.badge{border:1px solid #ffffff50;border-radius:999px;padding:6px 11px;font-size:12px;color:#e4eff6}.print-btn{border:0;border-radius:9px;padding:10px 14px;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}.wrap{max-width:1440px;margin:24px auto;padding:0 22px}.intro{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:0 0 18px}.intro h2{font-size:22px;letter-spacing:-.03em;margin:0}.intro p{margin:3px 0 0;color:var(--muted)}.layout{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}.panel,.card{background:var(--white);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.controls{padding:20px;position:sticky;top:16px}.controls h3,.section-head h3{margin:0;font-size:16px}.controls .hint{margin:5px 0 17px;color:var(--muted);font-size:13px}.field{margin:14px 0}.field label{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:650;margin-bottom:6px}.field output{color:var(--blue);font-variant-numeric:tabular-nums}.field input[type=number],.field select{width:100%;padding:9px 10px;border:1px solid #cdd9e2;border-radius:8px;color:var(--ink);background:#fff}.field input[type=range]{width:100%;accent-color:var(--blue)}.weights{border-top:1px solid var(--line);margin-top:18px;padding-top:15px}.weight-row{margin:12px 0}.weight-row label{display:flex;justify-content:space-between;font-size:12px;font-weight:650}.weight-row input{width:100%;accent-color:var(--teal)}.main{min-width:0}.notice{padding:11px 14px;background:#fff8e9;border:1px solid #f1d7a7;border-radius:10px;color:#705322;font-size:13px;margin-bottom:16px}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.kpi{padding:16px 18px}.kpi .label{color:var(--muted);font-size:12px;font-weight:650}.kpi .value{font-size:24px;letter-spacing:-.04em;font-weight:750;margin:7px 0 2px;font-variant-numeric:tabular-nums}.kpi .sub{font-size:12px;color:var(--muted)}.kpi.accent{border-top:3px solid var(--teal)}.kpi.warn{border-top:3px solid var(--orange)}.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.step{padding:13px 14px}.step-num{display:inline-grid;place-items:center;width:24px;height:24px;background:var(--soft);color:var(--blue);border-radius:50%;font-weight:750;font-size:12px;margin-right:7px}.step b{font-size:13px}.step p{margin:7px 0 0;color:var(--muted);font-size:12px}.grid-two{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;margin-bottom:16px}.card{padding:18px}.section-head{display:flex;justify-content:space-between;gap:10px;align-items:start;margin-bottom:14px}.section-head p{margin:3px 0 0;color:var(--muted);font-size:12px}.tag{background:var(--soft);color:var(--blue);border-radius:999px;padding:5px 9px;font-size:11px;font-weight:700;white-space:nowrap}.formula{background:#f4f8fa;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}.formula strong{display:block;font-size:13px;margin-bottom:3px}.formula .eq{font:600 13px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--blue)}.formula small{color:var(--muted)}.bar-wrap{margin-top:5px}.bar-row{display:grid;grid-template-columns:128px 1fr 72px;gap:10px;align-items:center;margin:13px 0;font-size:12px}.bar-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar-track{height:13px;background:#eaf0f4;border-radius:99px;overflow:hidden}.bar-fill{height:100%;border-radius:99px;background:var(--blue)}.bar-fill.expected{background:var(--teal)}.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin:8px 0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--blue);margin-right:5px}.dot.teal{background:var(--teal)}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:var(--muted);font-size:11px;font-weight:700;padding:9px 8px;border-bottom:1px solid var(--line)}td{padding:10px 8px;border-bottom:1px solid #edf1f4}tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums}.ok{color:#28795e;font-weight:700}.bad{color:var(--red);font-weight:700}.status{display:inline-block;padding:3px 7px;border-radius:99px;background:#e8f5ef;color:#28795e;font-size:10px;font-weight:750}.status.no{background:#fbeeee;color:#a34040}.scenario-table{margin-top:10px}.scenario-table td:first-child{font-weight:650}.meter{height:8px;background:#eaf0f4;border-radius:8px;overflow:hidden;min-width:85px}.meter i{display:block;height:100%;background:var(--teal);border-radius:8px}.details{margin:14px 0 0;border-top:1px solid var(--line);padding-top:13px}.details summary{cursor:pointer;font-weight:700;font-size:13px}.details p,.details li{color:var(--muted);font-size:12px}.details ul{padding-left:18px}.footer{color:#718295;font-size:11px;text-align:center;padding:18px 0 28px}.callout{padding:11px 13px;background:#edf6f3;border-radius:9px;color:#386b5b;font-size:12px;margin-top:12px}.callout.alert{background:#fbefed;color:#944744}
+@media(max-width:1080px){.layout{grid-template-columns:260px 1fr}.kpis{grid-template-columns:repeat(2,1fr)}.grid-two{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}}@media(max-width:700px){header{align-items:flex-start;flex-direction:column}.header-actions{width:100%;justify-content:space-between}.layout{grid-template-columns:1fr}.controls{position:static}.kpis{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:1fr 1fr}.intro{align-items:start;flex-direction:column}.bar-row{grid-template-columns:95px 1fr 60px}.wrap{padding:0 12px}.card{padding:14px;overflow:auto}}
+@media print{body{background:white;font-size:11px}.wrap{max-width:none;padding:0;margin:10px}.layout{grid-template-columns:1fr}.controls,.print-btn{display:none}.panel,.card{box-shadow:none;break-inside:avoid}.kpis{grid-template-columns:repeat(4,1fr)}header{padding:16px 20px}.steps{grid-template-columns:repeat(4,1fr)}.grid-two{grid-template-columns:1.1fr .9fr}.notice{margin-bottom:8px}.details{break-inside:avoid}}
+.editor-card{margin-bottom:16px}.editor-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-btn{border:1px solid #cdd9e2;background:#fff;color:var(--blue);border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer}.editor-btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}.editor-help{font-size:12px;color:var(--muted);margin:0 0 10px}.editor-table{min-width:760px}.edit-input{width:100%;min-width:70px;border:1px solid #d4dfe7;border-radius:6px;padding:7px 8px;color:var(--ink);background:#fff;font-size:12px}.edit-input.company{min-width:145px}.edit-input:focus{outline:2px solid #89b6c8;border-color:transparent}.quality-check{width:18px;height:18px;accent-color:var(--teal);vertical-align:middle}.delete-btn{border:0;background:#fff0ef;color:#a34040;border-radius:6px;padding:6px 8px;cursor:pointer;font-weight:700}.editor-saved{color:#28795e;font-size:11px;min-height:16px;margin-top:7px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="brand-mark">📦</div><div><h1>SupplyShield</h1><p>Procurement & inventory planning under disruption</p></div></div>
+  <div class="header-actions"><span class="badge">Interactive local demo · no internet required</span><button class="print-btn" onclick="window.print()">Print / Save as PDF</button></div>
+</header>
+<div class="wrap">
+  <div class="intro"><div><h2>Supplier and stock decision dashboard</h2><p>Change the inputs to see how a disruption changes the recommended purchase plan.</p></div><span class="tag" id="scenarioBadge">Normal operations</span></div>
+  <div class="layout">
+    <aside class="panel controls">
+      <h3>1 · Set the scenario</h3><p class="hint">Start with the example values. Adjust them to demonstrate a what-if scenario.</p>
+      <div class="field"><label for="scenario">Disruption scenario</label><select id="scenario"><option>Normal operations</option><option>Demand spike</option><option>Supplier disruption</option><option>Combined disruption</option></select></div>
+      <div class="field"><label for="daily">Average demand <output id="dailyOut">100 units/day</output></label><input id="daily" type="number" min="1" max="100000" value="100"></div>
+      <div class="field"><label for="horizon">Planning horizon <output id="horizonOut">30 days</output></label><input id="horizon" type="range" min="7" max="120" value="30"></div>
+      <div class="field"><label for="stock">Current usable inventory <output id="stockOut">500 units</output></label><input id="stock" type="number" min="0" max="1000000" value="500" step="50"></div>
+      <div class="field"><label for="safety">Safety-stock buffer <output id="safetyOut">5 days</output></label><input id="safety" type="range" min="0" max="30" value="5"></div>
+      <div class="field"><label for="volatility">Daily demand variability <output id="volOut">20%</output></label><input id="volatility" type="range" min="0" max="100" step="5" value="20"></div>
+      <div class="weights"><h3>2 · Set what matters</h3><p class="hint">The three priority weights are automatically normalized.</p>
+        <div class="weight-row"><label for="costW">Lower price <output id="costOut">50%</output></label><input id="costW" type="range" min="0" max="100" value="50"></div>
+        <div class="weight-row"><label for="speedW">Shorter lead time <output id="speedOut">25%</output></label><input id="speedW" type="range" min="0" max="100" value="25"></div>
+        <div class="weight-row"><label for="reliabilityW">More reliable delivery <output id="reliabilityOut">25%</output></label><input id="reliabilityW" type="range" min="0" max="100" value="25"></div>
+      </div>
+    </aside>
+    <main class="main">
+      <div class="notice"><strong>Educational demo:</strong> supplier quotes below are fictional examples. This dashboard explains a decision-support method; it is not a live purchasing system or a verified forecast.</div>
+      <section class="kpis">
+        <div class="card kpi accent"><div class="label">Recommended spend</div><div class="value" id="spend">—</div><div class="sub">Based on order quantities and sample prices</div></div>
+        <div class="card kpi"><div class="label">Expected received</div><div class="value" id="receipt">—</div><div class="sub">Order quantity × delivery probability</div></div>
+        <div class="card kpi warn"><div class="label">Target gap</div><div class="value" id="gap">—</div><div class="sub">Expected replenishment still uncovered</div></div>
+        <div class="card kpi"><div class="label">Simulated stockout chance</div><div class="value" id="stockout">—</div><div class="sub">Across 250 illustrative runs</div></div>
+      </section>
+      <section class="steps">
+        <div class="card step"><span class="step-num">1</span><b>Forecast demand</b><p id="stepForecast">Estimate units needed during the planning window.</p></div>
+        <div class="card step"><span class="step-num">2</span><b>Calculate order target</b><p>Add a safety buffer and subtract stock already on hand.</p></div>
+        <div class="card step"><span class="step-num">3</span><b>Rank supplier offers</b><p>Filter by quality and arrival time, then balance price, speed, and reliability.</p></div>
+        <div class="card step"><span class="step-num">4</span><b>Stress-test the plan</b><p>Vary daily demand and simulate whether each supplier order arrives.</p></div>
+      </section>
+      <section class="grid-two">
+        <div class="card"><div class="section-head"><div><h3>How the order target is calculated</h3><p>The planning calculation updates when you change a control.</p></div><span class="tag">Demand → target</span></div>
+          <div class="formula"><strong>Replenishment target</strong><div class="eq" id="formula">Forecast demand + safety stock − current inventory</div><small id="formulaDetail"></small></div>
+          <div class="section-head" style="margin-top:20px"><div><h3>Recommended allocation</h3><p>Blue is ordered quantity; green is expected receipt.</p></div></div>
+          <div class="legend"><span><i class="dot"></i>Units ordered</span><span><i class="dot teal"></i>Expected units received</span></div>
+          <div id="bars" class="bar-wrap"></div>
+          <div class="callout" id="allocationNote"></div>
+        </div>
+        <div class="card"><div class="section-head"><div><h3>Supplier offer checks</h3><p>Offers must pass quality and arrive within the horizon.</p></div><span class="tag" id="eligibleCount">—</span></div>
+          <div style="overflow:auto"><table><thead><tr><th>Supplier</th><th class="num">Price</th><th class="num">Lead</th><th class="num">Delivery</th><th>Status</th></tr></thead><tbody id="supplierRows"></tbody></table></div>
+          <details class="details" open><summary>Why is a supplier excluded?</summary><p>A failed quality requirement excludes the offer. An offer arriving after this plan's horizon is excluded because its shipment would arrive too late to help this inventory window.</p></details>
+        </div>
+      </section>
+      <section class="card editor-card">
+        <div class="section-head"><div><h3>Edit supplier companies and offers</h3><p>These editable offers drive the recommendation above and are saved in this browser on this PC.</p></div><div class="editor-actions"><button class="editor-btn primary" id="addSupplier">+ Add company</button><button class="editor-btn" id="restoreSuppliers">Restore sample data</button></div></div>
+        <p class="editor-help">Change the company name, price per unit, lead time, on-time delivery probability, capacity, or quality pass. Changes recalculate the dashboard.</p>
+        <div style="overflow:auto"><table class="editor-table"><thead><tr><th>Company</th><th>Price (₹/unit)</th><th>Lead time (days)</th><th>On-time probability (%)</th><th>Max capacity (units)</th><th>Quality pass</th><th></th></tr></thead><tbody id="editSupplierRows"></tbody></table></div>
+        <div class="editor-saved" id="saveStatus" aria-live="polite"></div>
+      </section>
+      <section class="grid-two">
+        <div class="card"><div class="section-head"><div><h3>Compare disruption scenarios</h3><p>The planner recalculates the target and supplier capacity for each case.</p></div><span class="tag">What-if analysis</span></div>
+          <div style="overflow:auto"><table class="scenario-table"><thead><tr><th>Scenario</th><th class="num">Order target</th><th class="num">Spend</th><th>Expected coverage</th></tr></thead><tbody id="scenarioRows"></tbody></table></div>
+        </div>
+        <div class="card"><div class="section-head"><div><h3>What the simulation means</h3><p>Randomly tests demand and supplier delivery uncertainty.</p></div><span class="tag">Monte Carlo demo</span></div>
+          <div class="formula"><strong>One simulation run</strong><div class="eq">Random daily demand → supplier lots arrive or fail → count unmet demand</div><small>Repeat 250 times to estimate fill rate and stockout risk.</small></div>
+          <div id="simulationSummary"></div>
+          <details class="details"><summary>Assumptions to tell your teacher</summary><ul><li>All suppliers provide one product and one order lot in this demo.</li><li>Demand follows a normal distribution, clipped at zero.</li><li>Supplier delivery outcomes are independent.</li><li>The example companies, prices, capacities, and delivery probabilities are fictional.</li></ul></details>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="footer">SupplyShield Planner · Single-file presentation dashboard · Sample values are illustrative, not observed procurement data.</div>
+</div>
+<script>
+const sampleSuppliers=[
+ {name:"Western Components",price:420,lead:7,p:0.94,capacity:2200,quality:true},
+ {name:"Metro Industrial",price:395,lead:12,p:0.90,capacity:2600,quality:true},
+ {name:"Prime Parts Co",price:455,lead:4,p:0.97,capacity:1400,quality:true},
+ {name:"Value Source",price:370,lead:18,p:0.82,capacity:3000,quality:true},
+ {name:"Rapid Supply",price:510,lead:3,p:0.98,capacity:900,quality:true},
+ {name:"Unverified Vendor",price:340,lead:5,p:0.88,capacity:1800,quality:false}
+];
+function loadSuppliers(){try{const saved=localStorage.getItem("supplyshield-suppliers-v1");if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed)&&parsed.every(x=>x&&typeof x.name==="string"&&Number.isFinite(+x.price)&&Number.isFinite(+x.lead)&&Number.isFinite(+x.p)&&Number.isFinite(+x.capacity)))return parsed}}catch(e){}return JSON.parse(JSON.stringify(sampleSuppliers))}
+let suppliers=loadSuppliers();
+const scenarios={
+ "Normal operations":{demand:1,capacity:1,delay:0,reliability:0},
+ "Demand spike":{demand:1.25,capacity:1,delay:0,reliability:0},
+ "Supplier disruption":{demand:1,capacity:.65,delay:5,reliability:.10},
+ "Combined disruption":{demand:1.20,capacity:.65,delay:5,reliability:.10}
+};
+const $=id=>document.getElementById(id),fmt=(n,d=0)=>Number(n).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}),money=n=>"₹"+fmt(n),pct=n=>(100*n).toFixed(1)+"%";
+const esc=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+function saveSuppliers(){try{localStorage.setItem("supplyshield-suppliers-v1",JSON.stringify(suppliers));$("saveStatus").textContent="Saved in this browser on this PC."}catch(e){$("saveStatus").textContent="Changes are active for this session, but this browser did not allow local saving."}}
+function renderEditor(){
+ const body=$("editSupplierRows");
+ body.innerHTML=suppliers.map((o,n)=>`<tr><td><input class="edit-input company" aria-label="Company name" data-index="${n}" data-field="name" value="${esc(o.name)}"></td><td><input class="edit-input" aria-label="Price per unit" type="number" min="0" step="1" data-index="${n}" data-field="price" value="${Number(o.price)||0}"></td><td><input class="edit-input" aria-label="Lead time in days" type="number" min="0" step="1" data-index="${n}" data-field="lead" value="${Number(o.lead)||0}"></td><td><input class="edit-input" aria-label="On-time probability percent" type="number" min="0" max="100" step="1" data-index="${n}" data-field="p" value="${Math.round(Number(o.p)*100)}"></td><td><input class="edit-input" aria-label="Maximum capacity in units" type="number" min="0" step="1" data-index="${n}" data-field="capacity" value="${Number(o.capacity)||0}"></td><td><input class="quality-check" aria-label="Quality requirement passed" type="checkbox" data-index="${n}" data-field="quality" ${o.quality?"checked":""}></td><td><button class="delete-btn" aria-label="Remove ${esc(o.name)}" data-delete="${n}" ${suppliers.length<2?"disabled":""}>Remove</button></td></tr>`).join("");
+ body.querySelectorAll("[data-field]").forEach(input=>input.addEventListener("change",()=>{const row=suppliers[+input.dataset.index],field=input.dataset.field;if(!row)return;if(field==="name")row.name=input.value.trim()||"New Supplier";else if(field==="quality")row.quality=input.checked;else{let value=Number(input.value);if(!Number.isFinite(value))value=0;if(field==="p")row.p=Math.min(100,Math.max(0,value))/100;else row[field]=Math.max(0,value)}saveSuppliers();render();renderEditor()}));
+ body.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>{if(suppliers.length<2)return;suppliers.splice(+button.dataset.delete,1);saveSuppliers();render();renderEditor()}));
+}
+function readInputs(){return {scenario:$("scenario").value,daily:Math.max(1,+$("daily").value||1),horizon:+$("horizon").value,stock:Math.max(0,+$("stock").value||0),safety:+$("safety").value,vol:+$("volatility").value/100,cost:+$("costW").value,speed:+$("speedW").value,rel:+$("reliabilityW").value}}
+function solve(inp,scenarioName=inp.scenario){
+ const s=scenarios[scenarioName],weights=[inp.cost,inp.speed,inp.rel];if(weights.reduce((a,b)=>a+b,0)===0)weights[0]=1;const ws=weights.map(w=>w/weights.reduce((a,b)=>a+b,0));
+ const demand=inp.daily*s.demand,forecast=demand*inp.horizon,safety=inp.daily*inp.safety,target=Math.max(0,forecast+safety-inp.stock),maxPrice=Math.max(...suppliers.map(x=>x.price));
+ let offers=suppliers.map(x=>{const lead=x.lead+s.delay,prob=Math.max(0,x.p-s.reliability),cap=x.capacity*s.capacity,eligible=x.quality&&lead<=inp.horizon;const score=ws[0]*x.price/maxPrice+ws[1]*lead/Math.max(inp.horizon,1)+ws[2]*(1-prob);return {...x,lead,prob,cap:eligible?cap:0,eligible,score,rank:prob>0?score/prob:Infinity,qty:0,expected:0}}).filter(x=>x.eligible).sort((a,b)=>a.rank-b.rank);
+ let left=target;for(const o of offers){if(left<=1e-8)break;o.qty=Math.min(o.cap,left/o.prob);o.expected=o.qty*o.prob;left-=o.expected;}
+ for(const o of suppliers){const row=offers.find(y=>y.name===o.name);if(row)continue;const lead=o.lead+s.delay;offers.push({...o,lead,prob:Math.max(0,o.p-s.reliability),cap:0,eligible:false,score:0,rank:Infinity,qty:0,expected:0});}
+ const spend=offers.reduce((sum,o)=>sum+o.qty*o.price,0),received=offers.reduce((sum,o)=>sum+o.expected,0),simulation=simulate(offers,inp,s);
+ return {name:scenarioName,s,target,forecast,safety,demand,orders:offers,spend,received,gap:left,simulation,weights:ws};
+}
+function randomFactory(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
+function simulate(orders,inp,scenario){const rand=randomFactory(9131),runs=250;let stockouts=0,totalFill=0,shortages=[];for(let r=0;r<runs;r++){let inventory=inp.stock,unmet=0,total=0,arrivals={};for(const o of orders){if(o.qty>0&&Math.ceil(o.lead)<inp.horizon&&rand()<o.prob){const day=Math.ceil(o.lead);arrivals[day]=(arrivals[day]||0)+o.qty}}for(let day=0;day<inp.horizon;day++){inventory+=(arrivals[day]||0);let u=rand(),v=rand(),z=Math.sqrt(-2*Math.log(Math.max(u,1e-9)))*Math.cos(2*Math.PI*v);const need=Math.max(0,inp.daily*scenario.demand+z*inp.daily*inp.vol*scenario.demand),served=Math.min(inventory,need);inventory-=served;unmet+=need-served;total+=need}if(unmet>0)stockouts++;totalFill+=1-unmet/Math.max(total,1e-9);shortages.push(unmet)}shortages.sort((a,b)=>a-b);return {stockout:stockouts/runs,fill:totalFill/runs,mean:shortages.reduce((a,b)=>a+b,0)/runs,p95:shortages[Math.floor(.95*(runs-1))]}}
+function render(){const i=readInputs(),p=solve(i);$("dailyOut").textContent=fmt(i.daily)+" units/day";$("horizonOut").textContent=i.horizon+" days";$("stockOut").textContent=fmt(i.stock)+" units";$("safetyOut").textContent=i.safety+" days";$("volOut").textContent=(i.vol*100)+"%";$("costOut").textContent=i.cost+"%";$("speedOut").textContent=i.speed+"%";$("reliabilityOut").textContent=i.rel+"%";$("scenarioBadge").textContent=i.scenario;
+ $("spend").textContent=money(p.spend);$("receipt").textContent=fmt(p.received)+" units";$("gap").textContent=fmt(p.gap)+" units";$("stockout").textContent=pct(p.simulation.stockout);
+ $("stepForecast").textContent=`${fmt(p.demand)} units/day × ${i.horizon} days = ${fmt(p.forecast)} units in this scenario.`;
+ $("formula").textContent=`${fmt(p.forecast)} forecast + ${fmt(p.safety)} safety stock − ${fmt(i.stock)} current stock = ${fmt(p.target)} units to order`;
+ $("formulaDetail").textContent=`Safety stock = ${fmt(i.daily)} average daily demand × ${i.safety} buffer days. Negative targets are floored at zero.`;
+ const eligible=p.orders.filter(o=>o.eligible);$("eligibleCount").textContent=eligible.length+" eligible offers";
+ $("supplierRows").innerHTML=p.orders.map(o=>`<tr><td>${esc(o.name)}</td><td class="num">${money(o.price)}</td><td class="num">${o.lead} d</td><td class="num">${pct(o.prob)}</td><td><span class="status ${o.eligible?"":"no"}">${o.eligible?"Eligible":o.quality?"Too late":"Quality fail"}</span></td></tr>`).join("");
+ const max=Math.max(1,...p.orders.map(o=>o.qty));$("bars").innerHTML=p.orders.filter(o=>o.eligible).map(o=>`<div class="bar-row"><span class="bar-name" title="${esc(o.name)}">${esc(o.name)}</span><span><div class="bar-track"><div class="bar-fill" style="width:${100*o.qty/max}%"></div></div><div class="bar-track" style="margin-top:3px"><div class="bar-fill expected" style="width:${100*o.expected/max}%"></div></div></span><strong class="num">${fmt(o.qty)}</strong></div>`).join("");
+ $("allocationNote").className="callout"+(p.gap>1?" alert":"");$("allocationNote").textContent=p.gap>1?`The current eligible supplier capacity leaves ${fmt(p.gap)} expected units uncovered. Add a verified supplier, increase the horizon, or review the demand inputs.`:`The plan allocates ${fmt(p.received)} expected units across ${p.orders.filter(o=>o.qty>0).length} supplier(s). The blue bar is the purchase quantity; the green bar accounts for delivery probability.`;
+ const scenarios=Object.keys(scenariosData);$("scenarioRows").innerHTML=scenarios.map(name=>{const q=solve(i,name),coverage=q.target>0?Math.min(1,q.received/q.target):1;return `<tr><td>${name}</td><td class="num">${fmt(q.target)}</td><td class="num">${money(q.spend)}</td><td><div class="meter"><i style="width:${coverage*100}%"></i></div><small>${pct(coverage)}</small></td></tr>`}).join("");
+ $("simulationSummary").innerHTML=`<p><strong>${pct(p.simulation.fill)}</strong> average demand filled. Stockout probability is <strong>${pct(p.simulation.stockout)}</strong> in this scenario.</p><p>Average simulated unmet demand: <strong>${fmt(p.simulation.mean,1)} units</strong>. 95th-percentile shortage: <strong>${fmt(p.simulation.p95,1)} units</strong>.</p>`;
+}
+const scenariosData=scenarios;
+$("addSupplier").addEventListener("click",()=>{suppliers.push({name:"New Supplier",price:400,lead:7,p:.9,capacity:1000,quality:true});saveSuppliers();render();renderEditor()});
+$("restoreSuppliers").addEventListener("click",()=>{suppliers=JSON.parse(JSON.stringify(sampleSuppliers));saveSuppliers();render();renderEditor()});
+document.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",render));document.querySelectorAll("input,select").forEach(el=>el.addEventListener("change",render));render();
+renderEditor();
+</script>
+</body>
+</html>
