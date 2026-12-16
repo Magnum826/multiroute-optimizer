@@ -1,0 +1,7 @@
+supplier,unit_price_inr,lead_time_days,on_time_probability,max_capacity_units,quality_pass
+Western Components,420,7,0.94,2200,true
+Metro Industrial,395,12,0.90,2600,true
+Prime Parts Co,455,4,0.97,1400,true
+Value Source,370,18,0.82,3000,true
+Rapid Supply,510,3,0.98,900,true
+Unverified Vendor,340,5,0.88,1800,false

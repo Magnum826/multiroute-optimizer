@@ -28,6 +28,10 @@ streamlit run app.py
 
 The app defaults to Mumbai → Ahmedabad. Choose an origin, destination, daily tonnes, and objective weights. Weights are normalized automatically to sum to one. Set one weight to zero to omit that objective.
 
+## Companion project
+
+[SupplyShield Planner](companion-projects/procurement-inventory-planner/README.md) combines supplier offer comparison with inventory planning and disruption simulation.
+
 ## Repository map
 
 ```text
