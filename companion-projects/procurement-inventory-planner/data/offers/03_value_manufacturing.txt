@@ -1,0 +1,13 @@
+SUPPLIER: Value Manufacturing
+OFFER REFERENCE: VM-2026-031
+
+Item: Industrial pump assembly
+Quantity: 2,000 units
+Unit price: INR 109 per unit
+One-time tooling cost: INR 40,000
+Freight: INR 0
+Lead time: 18 days
+Certification: ISO 9001 not provided
+Delivery terms: EXW factory gate
+
+Payment terms were not stated in this offer.

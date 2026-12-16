@@ -1,0 +1,14 @@
+SUPPLIER: Rapid Parts Ltd
+OFFER REFERENCE: RP-2026-088
+
+Item: Industrial pump assembly
+Quantity: 2,000 units
+Unit price: INR 126 per unit
+One-time tooling cost: INR 0
+Freight: INR 0
+Lead time: 6 days
+Certification: ISO 9001:2015
+Payment terms: 2% advance, balance Net 30 days
+Delivery terms: DDP Pune warehouse
+
+Offer valid for 21 days. No price escalation during the validity period.

@@ -1,0 +1,14 @@
+SUPPLIER: Northstar Components
+OFFER REFERENCE: NS-2026-104
+
+Item: Industrial pump assembly
+Quantity: 2,000 units
+Unit price: INR 118 per unit
+One-time tooling cost: INR 20,000
+Freight: INR 5,000
+Lead time: 12 days
+Certification: ISO 9001:2015
+Payment terms: Net 30 days
+Delivery terms: DDP Pune warehouse
+
+All prices are valid for 30 days from the offer date.
