@@ -10,10 +10,15 @@ import streamlit as st
 from scipy.optimize import linprog
 from research_models import (
     apuv_inspired_select,
+    benchmark_summary,
     estimate_pcs,
     formal_check,
+    governance_review,
+    GOVERNANCE_CASES,
     landed_offer_metrics,
     llm_extract_offer,
+    llm_propose_scenario,
+    local_pdf_ocr,
     optimize_fado,
     optimize_taso_ga,
     read_offer_document,
@@ -390,11 +395,13 @@ with tab_bids:
         "Upload supplier offers (PDF, TXT, MD, or CSV)",
         type=["pdf", "txt", "md", "csv"], accept_multiple_files=True, key="bid_uploads",
     )
+    use_ocr = st.checkbox("Use local OCR for pages with little text", value=False,
+                          help="Optional. Requires requirements-ocr.txt and the Tesseract executable.")
     if uploads:
         documents = []
         for upload in uploads:
             try:
-                pages = read_offer_document(upload.name, upload.getvalue())
+                pages = read_offer_document(upload.name, upload.getvalue(), ocr_hook=local_pdf_ocr if use_ocr else None)
                 documents.append({"filename": upload.name, "pages": pages})
             except Exception as exc:
                 st.error(f"{upload.name}: {exc}")
@@ -420,8 +427,10 @@ with tab_bids:
         llm_base = st.text_input("API base URL", value=default_base, key="llm_base_url")
         llm_model = st.text_input("Model name", value=os.getenv("LLM_MODEL", "gpt-4o-mini"), key="llm_model")
         llm_key = st.text_input("API key (kept for this session only)", value=os.getenv("LLM_API_KEY", ""), type="password", key="llm_api_key")
+        prompt_mode = st.selectbox("Prompt mode", ["direct", "checklist"],
+                                   help="Checklist asks for field checks and final evidence, without a reasoning transcript.")
 
-    run_local, run_llm = st.columns(2)
+    run_local, run_llm, run_ablation = st.columns(3)
     with run_local:
         if st.button("Extract with offline rules", type="secondary", key="run_local_offer_extract"):
             local_results = []
@@ -441,7 +450,7 @@ with tab_bids:
                         try:
                             analysis, latency = llm_extract_offer(
                                 doc["filename"], doc["pages"], api_key=llm_key,
-                                model=llm_model, base_url=llm_base, api_style=api_style,
+                                model=llm_model, base_url=llm_base, api_style=api_style, prompt_mode=prompt_mode,
                             )
                             st.session_state["bid_analyses"].append({"filename": doc["filename"], "pages": doc["pages"], "analysis": analysis, "latency": latency})
                         except Exception as exc:
@@ -449,6 +458,40 @@ with tab_bids:
                 st.session_state["bid_analysis_method"] = f"LLM extraction · {llm_model}"
                 for failure in failures:
                     st.error(failure)
+    with run_ablation:
+        if st.button("Compare both prompt modes", key="run_prompt_ablation"):
+            if not llm_key:
+                st.error("Enter an API key first.")
+            else:
+                runs = []
+                with st.spinner("Running both prompt modes for each offer…"):
+                    for doc in documents:
+                        for mode in ("direct", "checklist"):
+                            try:
+                                analysis, latency = llm_extract_offer(
+                                    doc["filename"], doc["pages"], api_key=llm_key, model=llm_model,
+                                    base_url=llm_base, api_style=api_style, prompt_mode=mode)
+                                runs.append({"file": doc["filename"], "mode": mode, "seconds": latency,
+                                             "analysis": analysis})
+                            except Exception as exc:
+                                st.error(f"{doc['filename']} · {mode}: {exc}")
+                st.session_state["prompt_ablation"] = runs
+
+    ablation = st.session_state.get("prompt_ablation", [])
+    if ablation:
+        st.markdown("#### Prompt comparison")
+        rows = [{"File": r["file"], "Prompt": r["mode"], "Seconds": r["seconds"],
+                 **{key: str(value) if isinstance(value, (list, dict)) else value
+                    for key, value in r["analysis"].items() if key not in ("evidence",)}}
+                for r in ablation]
+        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+        for filename in dict.fromkeys(r["file"] for r in ablation):
+            with st.expander(f"Side by side · {filename}"):
+                file_rows = [r for r in rows if r["File"] == filename]
+                st.dataframe(pd.DataFrame(file_rows).set_index("Prompt").transpose(),
+                             use_container_width=True)
+        st.download_button("Download prompt comparison", pd.DataFrame(rows).to_csv(index=False).encode(),
+                           "prompt_comparison.csv", "text/csv")
 
     analyses = st.session_state.get("bid_analyses", [])
     if analyses:
@@ -469,6 +512,11 @@ with tab_bids:
         editable_rows = []
         for row in analyses:
             x = row["analysis"]
+            for warning in x.get("warnings", []):
+                st.warning(f"{row['filename']}: {warning}")
+            if x.get("line_items"):
+                with st.expander(f"Matched lines · {row['filename']}"):
+                    st.dataframe(pd.DataFrame(x["line_items"]), hide_index=True)
             editable_rows.append({
                 "supplier": x.get("supplier", row["filename"]),
                 "unit_price_inr": float(x.get("unit_price_inr") or 0),
@@ -534,8 +582,26 @@ with tab_bids:
 
 with tab_inventory:
     st.subheader("Multi-period disruption inventory policy lab")
+    st.markdown("The **How it works** and **Recommended orders** tabs use a one-time linear allocation and lot-arrival simulation. This lab uses repeated reorder decisions over a horizon. Results answer different planning questions.")
     st.caption("Compares a direct policy grid (FADO-style), simulator plus genetic search (TASO-style), and a human-specified policy with sequential selection (SHSO-style).")
-    st.info("This is a research prototype, not a faithful reproduction of Wu et al.'s complete model. The selector is an APUV-inspired approximation; see the method note for scope.")
+    st.info("This research prototype uses an indifference-zone inspired selector. See Data & method for the scope and assumptions.")
+    with st.expander("Optional LLM scenario builder"):
+        scenario_description = st.text_area("Describe the inventory scenario", key="scenario_description")
+        st.caption("Uses the endpoint and credentials in Bid document lab. Only structured parameters are accepted.")
+        if st.button("Send description and validate proposal", key="propose_scenario"):
+            try:
+                proposal, elapsed = llm_propose_scenario(
+                    scenario_description, api_key=llm_key, model=llm_model,
+                    base_url=llm_base, api_style=api_style)
+                st.session_state["scenario_proposal"] = proposal
+                st.session_state["scenario_latency"] = elapsed
+            except (ValueError, RuntimeError) as exc:
+                st.error(str(exc))
+        if "scenario_proposal" in st.session_state:
+            st.json(st.session_state["scenario_proposal"])
+            st.caption(f"Validated in a 20-path simulation. Request time {st.session_state['scenario_latency']:.2f} seconds. Review assumptions before use.")
+    use_proposal = st.checkbox("Use validated LLM proposal for the next comparison",
+                             disabled="scenario_proposal" not in st.session_state)
     with st.form("inventory_research_form"):
         st.markdown("##### Demand, supply, and disruption inputs")
         p1, p2, p3 = st.columns(3)
@@ -546,7 +612,7 @@ with tab_inventory:
             inv_initial = st.number_input("Initial inventory", min_value=0.0, value=300.0, step=50.0)
         with p2:
             inv_capacity = st.number_input("Capacity per order", min_value=1.0, value=800.0, step=100.0)
-            inv_lead = st.number_input("Regular lead time (periods)", min_value=1, max_value=30, value=3)
+            inv_lead = st.number_input("Regular lead time (periods)", min_value=0, max_value=30, value=3)
             inv_disruption_probability = st.slider("Per-period disruption warning probability", min_value=0.0, max_value=0.5, value=0.05, step=0.01)
             inv_disruption_days = st.number_input("Disruption duration (periods)", min_value=1, max_value=30, value=7)
         with p3:
@@ -563,7 +629,19 @@ with tab_inventory:
             search_reps = st.number_input("Search replications per candidate", min_value=50, max_value=5000, value=200, step=50)
         with p6:
             oracle_reps = st.number_input("High-precision reference replications", min_value=1000, max_value=100000, value=10000, step=1000)
-            macro_reps = st.number_input("PCS macro-replications", min_value=20, max_value=1000, value=200, step=20)
+            macro_reps = st.number_input("Bootstrap macro-replications", min_value=20, max_value=1000, value=200, step=20)
+        supply_mode = st.selectbox("Supply process", ["hazard", "alternating"])
+        normal_duration = st.number_input("Mean normal duration α", min_value=1.0, value=20.0)
+        disrupted_duration = st.number_input("Mean disruption duration β", min_value=1.0, value=7.0)
+        normal_duration_sd = st.number_input("Normal duration standard deviation", min_value=0.0, value=2.65)
+        disrupted_duration_sd = st.number_input("Disruption duration standard deviation", min_value=0.0, value=1.73)
+        emergency_lead = st.number_input("Emergency lead time (0 means immediate)", min_value=0, max_value=30, value=0)
+        gamma = st.number_input("Policy grid step γ", min_value=1.0, value=200.0)
+        iz_delta = st.number_input("Selection indifference zone δ (profit)", min_value=0.01, value=1000.0)
+        iz_lambda = st.slider("Alpha spending λ", 0.1, 0.95, 0.8)
+        iz_alpha = st.slider("Selection error level α", 0.01, 0.2, 0.05)
+        run_offset = st.number_input("Search run offset", min_value=0, value=0)
+        crn = st.checkbox("Use common random numbers for grid search", value=True)
 
         st.markdown("##### Human-specified SHSO policy (units)")
         h1, h2, h3, h4 = st.columns(4)
@@ -585,26 +663,37 @@ with tab_inventory:
             "selling_price": float(inv_price), "unit_cost": float(inv_cost), "holding_cost": float(inv_holding),
             "lost_sales_penalty": float(inv_lost_penalty), "regular_fixed_cost": float(inv_regular_fixed),
             "emergency_fixed_cost": float(inv_emergency_fixed), "emergency_cost_multiplier": float(inv_emergency_multiplier),
+            "supply_mode": supply_mode, "normal_duration": float(normal_duration),
+            "disrupted_duration": float(disrupted_duration), "emergency_lead_days": int(emergency_lead),
+            "normal_duration_sd": float(normal_duration_sd), "disrupted_duration_sd": float(disrupted_duration_sd),
         }
+        if use_proposal and "scenario_proposal" in st.session_state:
+            params = dict(st.session_state["scenario_proposal"])
         if human_Sr <= human_sr or human_Se <= human_se:
             st.error("Each order-up-to level must be larger than its reorder point.")
         else:
             with st.spinner("Searching policies and running the disruption simulations…"):
-                fado_policy, fado_search = optimize_fado(params, int(search_reps))
-                taso_policy, taso_search = optimize_taso_ga(params, max(50, int(search_reps) // 2))
+                try:
+                    fado_policy, fado_search = optimize_fado(params, int(search_reps), run_offset=int(run_offset),
+                                                             common_random_numbers=crn, gamma=float(gamma))
+                    taso_policy, taso_search = optimize_taso_ga(params, max(50, int(search_reps) // 2),
+                                                               seed=503 + int(run_offset))
+                except ValueError as exc:
+                    st.error(str(exc))
+                    st.stop()
                 human_policy = {"s_r": float(human_sr), "S_r": float(human_Sr), "s_e": float(human_se), "S_e": float(human_Se)}
-                mean = float(inv_demand)
+                mean = float(params["daily_demand"])
                 human_candidates = [
                     human_policy,
                     {"s_r": max(0.0, human_sr - mean), "S_r": max(human_Sr, human_sr + mean), "s_e": max(0.0, human_se - mean / 2), "S_e": max(human_Se, human_se + mean)},
                     {"s_r": human_sr + mean / 2, "S_r": max(human_Sr + mean, human_sr + 1.5 * mean), "s_e": human_se + mean / 2, "S_e": max(human_Se + mean, human_se + 1.5 * mean)},
                 ]
-                shso_policy, shso_selection = apuv_inspired_select(params, human_candidates, max_replications=min(1000, int(search_reps) * 4), batch_size=max(50, min(100, int(search_reps))), seed=701)
+                shso_policy, shso_selection = apuv_inspired_select(params, human_candidates, max_replications=min(1000, int(search_reps) * 4), batch_size=max(50, min(100, int(search_reps))), seed=701 + int(run_offset), delta=float(iz_delta), lambda_=float(iz_lambda), alpha=float(iz_alpha))
                 chosen_policies = {"FADO · direct grid search": fado_policy, "TASO · simulator + GA": taso_policy, "SHSO · human policy + R&S": shso_policy}
                 evaluation = {}
-                for idx, (name, policy) in enumerate(chosen_policies.items()):
-                    evaluation[name] = simulate_inventory_policy(policy, params, int(oracle_reps), seed=4001 + idx * 97)
-                pcs = estimate_pcs(evaluation, int(macro_reps))
+                for name, policy in chosen_policies.items():
+                    evaluation[name] = simulate_inventory_policy(policy, params, int(oracle_reps), seed=4001 + int(run_offset))
+                pcs = estimate_pcs(evaluation, int(macro_reps), seed=911 + int(run_offset), paired=True)
                 st.session_state["inventory_research_result"] = {
                     "params": params, "policies": chosen_policies, "evaluation": evaluation,
                     "pcs": pcs, "fado_search": fado_search, "taso_search": taso_search,
@@ -633,93 +722,156 @@ with tab_inventory:
         ci = research_result["pcs"]
         m1, m2, m3 = st.columns(3)
         m1.metric("Best evaluated mode", ci["reference_best"])
-        m2.metric("Estimated PCS", f"{ci['pcs']:.1%}", f"95% interval {ci['ci_low']:.1%}–{ci['ci_high']:.1%}")
+        m2.metric("Within-portfolio bootstrap win-rate", f"{ci['win_rate']:.1%}", f"95% interval {ci['ci_low']:.1%}–{ci['ci_high']:.1%}")
         m3.metric("High-precision replications / policy", f"{research_result['oracle_reps']:,}")
-        st.caption("PCS is estimated by bootstrap macro-replications against the highest mean among these three evaluated modes; it is not a global proof of optimality. Profit intervals are normal-approximation 95% CIs from the displayed simulation replications.")
+        st.caption("Bootstrap selection stability uses the highest estimated mean in this portfolio as its reference. It does not measure global PCS against an exhaustive oracle. Profit intervals use a normal approximation.")
         st.markdown("#### Policy profit comparison")
         profit_chart = px.bar(method_frame, x="Mode", y="Mean profit", error_y=method_frame["95% CI high"] - method_frame["Mean profit"], error_y_minus=method_frame["Mean profit"] - method_frame["95% CI low"], title="Expected cumulative profit with 95% confidence intervals")
         st.plotly_chart(profit_chart, use_container_width=True)
         with st.expander("Search details and sequential selection"):
             st.write(f"FADO evaluated {len(research_result['fado_search'])} grid policies. TASO evaluated {len(research_result['taso_search'])} genetic-search candidates.")
-            st.caption("SHSO starts from the policy you specified and compares nearby policies using a fixed-precision sequential ranking-and-selection approximation. It is APUV-inspired, not the exact published APUV procedure.")
+            st.caption("SHSO compares nearby policies using sequential indifference-zone inspired screening and geometric alpha spending. Budget stops may leave the selection unresolved. This is not the published APUV procedure.")
             st.dataframe(pd.DataFrame(research_result["shso_selection"]), hide_index=True, use_container_width=True)
 
 with tab_benchmark:
     st.subheader("Human and model evaluation bench")
-    st.caption("Use the sample offers to measure task time and correctness against a small answer key. This is a student demonstration, not the paper's professional-participant experiment.")
-    benchmark_tasks = [
+    st.caption("The included tasks and answer key use fictional offers. For a study, use independently reviewed labels and comparable tasks.")
+    participant = st.text_input("Participant or model ID", value="Participant 1", key="bench_participant")
+    run_id = st.text_input("Run ID", value="Run 1", key="bench_run_id")
+    tasks = [
         {"id": "cert", "question": "Which supplier does not provide the required ISO 9001 certification?", "expected": ["value manufacturing", "value"]},
         {"id": "payment", "question": "Which supplier omits payment terms?", "expected": ["value manufacturing", "value"]},
-        {"id": "tooling", "question": "What is Northstar's tooling cost allocated per unit? Enter the INR amount.", "expected": ["10", "₹10", "inr 10"]},
-        {"id": "landed", "question": "Which supplier has the lowest landed unit cost after tooling and freight at 2,000 units?", "expected": ["rapid parts", "rapid"]},
+        {"id": "tooling", "question": "What is Northstar's tooling cost allocated per unit at 2,000 units?", "expected": ["10", "₹10", "inr 10"]},
+        {"id": "landed", "question": "Which supplier has the lowest landed unit cost at 2,000 units?", "expected": ["rapid parts", "rapid"]},
         {"id": "compliant", "question": "Which compliant supplier has the lowest landed unit cost?", "expected": ["rapid parts", "rapid"]},
     ]
-    task = st.selectbox("Benchmark task", benchmark_tasks, format_func=lambda x: x["question"], key="benchmark_task_choice")
+    task = st.selectbox("Benchmark task", tasks, format_func=lambda x: x["question"], key="benchmark_task_choice")
     task_id = task["id"]
     if st.button("Start task timer", key="start_benchmark_task"):
-        st.session_state[f"benchmark_start_{task_id}"] = time.perf_counter()
-        st.session_state["benchmark_active_task"] = task_id
-    if st.session_state.get("benchmark_active_task") == task_id:
-        st.success("Timer running. Enter your answer, then submit it.")
+        st.session_state["benchmark_timer"] = (task_id, time.perf_counter())
+    timer = st.session_state.get("benchmark_timer")
+    if timer and timer[0] == task_id:
+        st.success("Timer running. Submit your answer when ready.")
     answer = st.text_input("Your answer", key=f"benchmark_answer_{task_id}")
     if st.button("Submit answer", key="submit_benchmark_answer"):
-        started = st.session_state.get(f"benchmark_start_{task_id}")
-        elapsed = time.perf_counter() - started if started else 0.0
-        normalized = re.sub(r"[^a-z0-9.]+", " ", answer.casefold()).strip()
-        correct = any(re.sub(r"[^a-z0-9.]+", " ", choice.casefold()).strip() in normalized for choice in task["expected"])
-        st.session_state.setdefault("human_benchmark_log", []).append({"Task": task["question"], "Answer": answer, "Correct": correct, "Time (seconds)": elapsed})
-        st.session_state.pop(f"benchmark_start_{task_id}", None)
-        st.session_state.pop("benchmark_active_task", None)
-        st.info("Correct" if correct else "Not correct; check the source offer and try another task.")
-    human_log = st.session_state.get("human_benchmark_log", [])
-    if human_log:
-        log_frame = pd.DataFrame(human_log)
-        col_a, col_b = st.columns(2)
-        col_a.metric("Human accuracy", f"{log_frame['Correct'].mean():.1%}", f"{len(log_frame)} tasks completed")
-        col_b.metric("Human task time", f"{log_frame['Time (seconds)'].sum():.1f} seconds total")
-        st.dataframe(log_frame, hide_index=True, use_container_width=True)
-        if st.button("Clear this session's benchmark", key="clear_benchmark"):
-            st.session_state.pop("human_benchmark_log", None)
-            st.rerun()
+        if not timer or timer[0] != task_id or not participant.strip() or not run_id.strip():
+            st.warning("Enter an ID and start the timer for this task first.")
+        else:
+            elapsed = max(time.perf_counter() - timer[1], 0.001)
+            normalized = re.sub(r"[^a-z0-9.]+", " ", answer.casefold()).strip()
+            correct = any(re.sub(r"[^a-z0-9.]+", " ", choice.casefold()).strip() in normalized for choice in task["expected"])
+            st.session_state.setdefault("benchmark_records", []).append({
+                "participant": participant, "run": run_id, "task": task_id, "method": "Human",
+                "seconds": elapsed, "accuracy": float(correct)})
+            st.session_state.pop("benchmark_timer", None)
+            st.info("Correct" if correct else "Check the source offer.")
+    st.markdown("#### Extraction accuracy")
+    expected = {
+        "Northstar Components": (118, 20000, 5000, 12, True, True),
+        "Rapid Parts Ltd": (126, 0, 0, 6, True, True),
+        "Value Manufacturing": (109, 40000, 0, 18, False, False),
+    }
 
-    st.markdown("#### Extraction accuracy on the built-in answer key")
-    st.write("This compares extracted numbers and terms with the three synthetic sample offers. It reports field-level accuracy and model request latency when LLM extraction is selected.")
-    if st.session_state.get("bid_analyses"):
-        bench_analyses = st.session_state["bid_analyses"]
-        if st.button("Score current extraction against demo key", key="score_current_extract"):
-            expected_by_supplier = {
-                "Northstar Components": {"unit_price_inr": 118, "tooling_cost_inr": 20000, "freight_inr": 5000, "lead_time_days": 12, "payment": True, "cert": True},
-                "Rapid Parts Ltd": {"unit_price_inr": 126, "tooling_cost_inr": 0, "freight_inr": 0, "lead_time_days": 6, "payment": True, "cert": True},
-                "Value Manufacturing": {"unit_price_inr": 109, "tooling_cost_inr": 40000, "freight_inr": 0, "lead_time_days": 18, "payment": False, "cert": False},
-            }
-            scores = []
-            latencies = []
-            for entry in bench_analyses:
-                found = entry["analysis"]
-                expected = expected_by_supplier.get(found.get("supplier"))
-                if not expected:
-                    continue
-                checks = {
-                    "unit price": float(found.get("unit_price_inr") or 0) == expected["unit_price_inr"],
-                    "tooling": float(found.get("tooling_cost_inr") or 0) == expected["tooling_cost_inr"],
-                    "freight": float(found.get("freight_inr") or 0) == expected["freight_inr"],
-                    "lead time": float(found.get("lead_time_days") or 0) == expected["lead_time_days"],
-                    "payment terms present": bool(str(found.get("payment_terms", "")).strip()) == expected["payment"],
-                    "required certification": ("ISO 9001:2015" in " ".join(found.get("certifications", []))) == expected["cert"],
-                }
-                scores.append({"Supplier": found.get("supplier"), **checks, "Accuracy": sum(checks.values()) / len(checks)})
-                if entry.get("latency") is not None:
-                    latencies.append(float(entry["latency"]))
-            if scores:
-                st.dataframe(pd.DataFrame(scores).style.format({"Accuracy": "{:.1%}"}), hide_index=True, use_container_width=True)
-                st.metric("Mean field accuracy", f"{np.mean([x['Accuracy'] for x in scores]):.1%}")
-                if latencies:
-                    st.metric("Mean LLM extraction time", f"{np.mean(latencies):.2f} seconds per offer")
-                st.caption("The answer key is synthetic and visible in the source code; scores are a software demo, not an independent model evaluation.")
-            else:
-                st.warning("The current analyses do not match the built-in sample suppliers. Load the demo offers to use this answer key.")
-    else:
-        st.info("Run extraction in the Bid document lab first. The built-in examples are available there.")
+    def score_extraction(analysis: dict) -> float | None:
+        truth = expected.get(analysis.get("supplier"))
+        if truth is None:
+            return None
+        values = tuple(float(analysis.get(k) or 0) for k in
+                       ("unit_price_inr", "tooling_cost_inr", "freight_inr", "lead_time_days"))
+        payment = bool(analysis.get("payment_terms", "").strip())
+        cert = "ISO 9001:2015" in " ".join(analysis.get("certifications", []))
+        return sum(a == b for a, b in zip((*values, payment, cert), truth)) / len(truth)
+
+    st.markdown("#### Timed human offer extraction")
+    sample_files = {
+        "Northstar Components": "01_northstar_components.txt",
+        "Rapid Parts Ltd": "02_rapid_parts.txt",
+        "Value Manufacturing": "03_value_manufacturing.txt",
+    }
+    human_supplier = st.selectbox("Sample offer", list(sample_files), key="human_extract_supplier")
+    human_filename = sample_files[human_supplier]
+    with st.expander("Read source offer"):
+        st.code((ROOT / "data" / "offers" / human_filename).read_text(encoding="utf-8"), language=None)
+    if st.button("Start extraction timer", key="start_human_extract"):
+        st.session_state["human_extract_timer"] = (human_filename, time.perf_counter())
+    extract_timer = st.session_state.get("human_extract_timer")
+    if extract_timer and extract_timer[0] == human_filename:
+        st.success("Extraction timer is running.")
+    with st.form("human_extract_form"):
+        manual_price = st.number_input("Unit price in INR", min_value=0.0)
+        manual_tooling = st.number_input("Tooling cost in INR", min_value=0.0)
+        manual_freight = st.number_input("Freight in INR", min_value=0.0)
+        manual_lead = st.number_input("Lead time in days", min_value=0.0)
+        manual_payment = st.checkbox("Payment terms present")
+        manual_cert = st.checkbox("ISO 9001:2015 present")
+        submit_extract = st.form_submit_button("Record human extraction")
+    if submit_extract:
+        if not extract_timer or extract_timer[0] != human_filename or not participant.strip() or not run_id.strip():
+            st.warning("Enter an ID and start the timer for this offer first.")
+        else:
+            truth = expected[human_supplier]
+            values = (manual_price, manual_tooling, manual_freight, manual_lead, manual_payment, manual_cert)
+            accuracy = sum(a == b for a, b in zip(values, truth)) / len(truth)
+            st.session_state.setdefault("benchmark_records", []).append({
+                "participant": participant, "run": run_id, "task": human_filename, "method": "Human extraction",
+                "seconds": max(time.perf_counter() - extract_timer[1], 0.001), "accuracy": accuracy})
+            st.session_state.pop("human_extract_timer", None)
+            st.info(f"Recorded field accuracy {accuracy:.1%}.")
+
+    if st.button("Record current extraction scores", key="score_current_extract"):
+        candidates = st.session_state.get("prompt_ablation", [])
+        if not candidates:
+            candidates = [{"file": r["filename"], "mode": r["analysis"].get("extraction_method", "Local"),
+                           "seconds": r.get("latency"), "analysis": r["analysis"]}
+                          for r in st.session_state.get("bid_analyses", [])]
+        scored = []
+        for item in candidates:
+            score = score_extraction(item["analysis"])
+            if score is not None and item.get("seconds") and participant.strip() and run_id.strip():
+                scored.append({"participant": participant, "run": run_id, "task": item["file"],
+                               "method": item["mode"], "seconds": item["seconds"], "accuracy": score})
+        if scored:
+            st.session_state.setdefault("benchmark_records", []).extend(scored)
+        else:
+            st.warning("Run an LLM extraction or prompt comparison on the sample offers first. Offline extraction has no measured latency.")
+    records = list(st.session_state.get("benchmark_records", []))
+    imported = st.file_uploader("Import benchmark CSV", type="csv", key="benchmark_import",
+                                help="Required columns participant, run, task, method, seconds, accuracy. Accuracy is 0 to 1.")
+    if imported:
+        try:
+            incoming = pd.read_csv(imported)
+            required_columns = {"participant", "run", "task", "method", "seconds", "accuracy"}
+            if not required_columns.issubset(incoming.columns):
+                raise ValueError("The CSV is missing required columns.")
+            external = incoming.to_dict("records")
+            benchmark_summary(external)
+            records.extend(external)
+        except (ValueError, KeyError, TypeError) as exc:
+            st.error(str(exc))
+    if records:
+        try:
+            summary = pd.DataFrame(benchmark_summary(records))
+            frame = pd.DataFrame(records)
+            st.dataframe(frame, hide_index=True, use_container_width=True)
+            st.dataframe(summary, hide_index=True, use_container_width=True)
+            st.caption("Time score is the fastest time for the same task divided by each run time. Efficiency combines that score with accuracy using 30/70 and 10/90 weights. Compare only equivalent tasks and scopes.")
+            st.download_button("Export all runs", frame.to_csv(index=False).encode(), "benchmark_runs.csv", "text/csv")
+            st.download_button("Export grouped summary", summary.to_csv(index=False).encode(), "benchmark_summary.csv", "text/csv")
+        except (ValueError, KeyError, TypeError) as exc:
+            st.error(str(exc))
+    if st.button("Clear session benchmark records"):
+        st.session_state.pop("benchmark_records", None)
+        st.rerun()
+    st.markdown("#### Governance examples")
+    st.caption("Review these synthetic cases and their expected flags. Pattern checks can miss context.")
+    for case in GOVERNANCE_CASES:
+        with st.expander(case["case"]):
+            st.write(case["text"])
+            st.write({"Expected": case["expected"], "Detected": governance_review(case["text"])})
+    for item in st.session_state.get("bid_analyses", []):
+        flags = governance_review("\n".join(p["text"] for p in item["pages"]), item["analysis"].get("evidence", []))
+        if flags:
+            st.warning(f"{item['filename']} · {', '.join(flags)}")
 
 with tab_data:
     st.subheader("Supplier offers used by the planner")
@@ -733,5 +885,5 @@ with tab_data:
     - The target is forecast demand plus safety stock minus current inventory. Expected receipts account for the supplier's delivery probability.
     - A Monte Carlo simulation varies daily demand and whether each supplier order arrives. It estimates fill rate, stockout probability, and shortage ranges.
 
-    **Limitations:** orders are treated as single lots; demand is normally distributed and clipped at zero; supplier delivery outcomes are independent; the model does not include minimum order sizes, cash-flow timing, perishability, multiple products, or live LLM calls. A human remains responsible for validating inputs and approving any real purchase.
+    The main allocation uses single lots, clipped normal demand, and independent supplier delivery outcomes. It does not model minimum order sizes, cash flow timing, perishability, or multiple products. Optional LLM extraction is available in **Bid document lab**, and optional scenario proposals are available in **Inventory policy lab**. A human remains responsible for validating inputs and approving any real purchase.
     """)

@@ -1,47 +1,56 @@
 # SupplyShield Planner
 
-A Streamlit research prototype combining supplier bid analysis and inventory planning under disruptions. It includes an offline rule-based parser, optional LLM extraction, evidence checks, multi-period inventory policies, and simulation-based research comparisons.
+A Streamlit prototype for supplier bid evaluation and inventory planning under disruption. The included offers and scenarios are fictional.
 
-## Run locally
+## Run the dashboard
 
-From this folder:
+From this folder in PowerShell
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
-For a presentation without installing Python packages, open `dashboard.html` directly in a browser. It is a self-contained interactive demo with scenario controls, editable supplier offers, per-supplier results, a **Run / Update Dashboard** button, and a print-to-PDF button. Add, remove, or change company offers; edits are saved in that browser on that computer when local storage is available. The HTML demo uses a transparent weighted ranking. The Streamlit app contains the document-analysis and research-policy labs described below.
+The browser opens the dashboard. **How it works**, **Recommended orders**, **Disruption scenarios**, and **Human vs optimizer** use the one-time allocation model. **Inventory policy lab** simulates repeated regular and emergency orders. Their results answer different questions and are not interchangeable.
 
-## Features
+**Bid document lab** accepts PDF and text offers. Offline extraction works without credentials. The optional LLM actions send the selected text to the endpoint you configure. Choose direct extraction or a checklist of field checks. The comparison action calls both modes and records latency and fields. Review quotations and editable values before making a decision.
 
-- Guided “How it works” dashboard showing the order-target calculation, supplier eligibility, optimization priorities, supplier allocation chart, and simulation results.
-- Compare supplier price, lead time, delivery probability, capacity, and quality qualification.
-- Recommend order quantities using a linear program and adjustable cost, speed, and reliability priorities.
-- Compare plans under normal demand, a demand spike, a supplier disruption, and a combined disruption.
-- Run a 400-trial Monte Carlo stress test for stockout probability, fill rate, and shortage size.
-- Compare the automated plan with user-entered quantities and download the recommendation as CSV.
-- **Three-stage procurement workflow:** formal offer checks, extraction and cost analysis, and supplier comparison including one-time tooling and freight allocated over the requested quantity.
-- **Offer documents:** upload PDF, TXT, MD, or CSV files. PDF pages are extracted with `pypdf`; the offline parser is available without credentials.
-- **Optional LLM extraction:** send offer text to an OpenAI Responses endpoint or an OpenAI-compatible Chat Completions endpoint only after pressing the LLM action. API keys are session-only. Source quotations are checked against extracted page text and marked when unverified.
-- **Research benchmark:** score extraction against the built-in synthetic answer key, time human task responses, and report extraction latency and field-level accuracy.
-- **Multi-period inventory policy lab:** simulate regular `(sᵣ,Sᵣ)` and emergency `(sₑ,Sₑ)` ordering with warning periods, lead times, disruptions that halt and postpone regular receipts, capacity, revenue, holding/lost-sales penalties, and fixed order costs.
-- Compare FADO-style grid search, TASO-style genetic search, and human-specified SHSO-style policy selection. Report cumulative-profit confidence intervals and a bootstrap PCS estimate.
+For local OCR of scanned pages, install `requirements-ocr.txt` and the Tesseract executable, then enable OCR in the bid lab. Text extraction and OCR can lose table structure. The optional scenario builder sends your description to the configured endpoint and accepts only validated parameters. It does not execute generated code.
 
-## Inputs and scope
+## Benchmark and sensitivity runs
 
-`data/suppliers.csv` and `data/offers/` contain fictional example records for demonstration. Replace them with sourced records before drawing conclusions. When using an LLM, only press the analysis action after deciding that the selected endpoint may receive the uploaded offer text. API keys entered in the app are not written to project files.
+The **Research benchmark** tab records timed tasks and extraction scores. Import or export CSV rows with `participant,run,task,method,seconds,accuracy`. Accuracy is between 0 and 1. The time score is the fastest time for the same task divided by the run time. The weighted scores use 0.3 time and 0.7 accuracy, or 0.1 time and 0.9 accuracy. Compare equivalent tasks and scopes.
 
-The default procurement recommendation still uses a single product and a simplified supplier-allocation model. The offer parser is not a substitute for a human contract review; PDF text extraction may miss scanned pages, tables, or layout-dependent meaning. LLM output can be wrong; evidence quotes are validated against extracted text, but values and formal checks still need human review.
+Run the requested unit tests from the project folder
 
-The inventory lab is a simplified one-item lost-sales model with at most one active disruption at a time. FADO is a coarse direct grid search; TASO uses a small educational genetic search; SHSO uses nearby user-defined policies with a fixed-precision ranking-and-selection approximation. The selector is **not the exact published APUV procedure**, the high-precision reference is not a mathematical optimum, and the reported PCS is a bootstrap estimate against the best evaluated method. Results depend on the illustrative demand/disruption assumptions and replication settings.
+```powershell
+python -m unittest discover -s tests -v
+```
 
-These are research prototypes, not validated purchasing recommendations. Confirm all source data, policy assumptions, and statistical methods before using results in a paper or operational decision.
+Run sensitivity experiments outside Streamlit
 
-Read [Research methods and limits](docs/research_methods.md) for the equations, benchmark scope, and what is or is not an exact reproduction of the cited methods.
+```powershell
+python benchmarks/run_sensitivity.py --gamma 200,400 --sigma2 100,400 --alpha 10,20 --beta 3,7 --output benchmark_results
+```
 
-## Evaluation ideas
+Here γ is the grid step, σ² is demand variance, α is mean normal duration, and β is mean disrupted duration. The runner writes a CSV, settings JSON, and four HTML charts. Increase `--search-reps`, `--eval-reps`, and `--max-candidates` for larger experiments. Runtime grows with the number of combinations.
 
-Compare human and LLM offer-analysis time and accuracy on held-out documents with an independently reviewed answer key. For inventory, repeat policy comparisons under demand volatility, disruption frequency/duration, fixed-cost levels, and random seeds. Increase replications and report confidence intervals, PCS settings, and the limitations above. Report synthetic assumptions separately from measured data.
+## Paper Alignment vs. Prototype Approximations
+
+| Paper and topic | Prototype implementation | Scope and limits |
+| --- | --- | --- |
+| Brandtner and Hofer, formal checks and bid comparison | Three stages, source quotes, missing terms, fixed tooling and freight allocation | Rule patterns and optional model extraction need human review. Multiple matches are shown for review. |
+| Brandtner and Hofer, human and LLM evaluation | Timed tasks, prompt comparison, CSV summaries, weighted efficiency | Synthetic answer key and a chosen time normalization. A controlled professional study requires independent participants and labels. |
+| Wu, semantic modeling | Optional LLM proposes scenario parameters, validated with a short simulation | Fixed simulator and supported parameters only. The paper also considers LLM generated simulation code. |
+| Wu, FADO and TASO | Bounded grid search and a genetic algorithm with tournament selection and crossover | These are local algorithm analogues. Grid subsets and finite simulation budgets can miss good policies. |
+| Wu, SHSO and APUV | Human policy candidates with sequential indifference-zone inspired screening | Uses approximate intervals and geometric alpha spending. It is not the published APUV procedure or a certified selection guarantee. |
+| Wu, PCS and sensitivity | Bootstrap win-rate within the evaluated portfolio, profit intervals, offline parameter sweeps | No exhaustive oracle is computed. The bootstrap reference is the highest estimated portfolio mean. |
+
+## References
+
+- [Brandtner and Hofer, Enhancing Procurement Processes in Supply Chain Management with Large Language Models](https://doi.org/10.1016/j.procs.2026.02.467)
+- [Wu, Inventory optimization under supply chain disruptions](https://doi.org/10.1007/s44443-025-00458-9)
+
+See [Research methods](docs/research_methods.md) for timing, assumptions, and statistical limits. The standalone `dashboard.html` remains a simplified presentation demo. Use Streamlit for the research labs.

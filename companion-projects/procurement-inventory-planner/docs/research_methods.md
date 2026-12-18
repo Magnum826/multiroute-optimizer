@@ -1,39 +1,23 @@
 # Research methods and limits
 
-SupplyShield now contains two linked research labs. They are intended for teaching and prototype evaluation. Synthetic examples are not observations or purchasing recommendations.
+## Procurement
 
-## Procurement offer workflow
+The bid lab checks formal requirements, extracts offer fields, and compares costs. Landed unit cost equals quoted unit price plus tooling and freight divided by the required quantity. Unknown numeric fields use zero in the prototype, so a missing fee can understate cost. Review the source and missing fields before comparing offers.
 
-1. **Formal offer check:** compare required certification and terms with detected offer content; flag missing prices, quantities, payment terms, and delivery terms.
-2. **Offer analysis:** extract unit price, quantity basis, one-time tooling, freight, lead time, payment/delivery terms, certification, and source evidence.
-3. **Offer comparison:** allocate tooling and freight over the required quantity, calculate landed unit and total cost, and show formal-check status.
+The offline parser shows matching lines and warns about multiple matches. It uses the first numeric match provisionally. OCR runs locally when enabled and when a page has little extracted text. It can misread tables. The optional LLM modes request either direct extraction or a checklist of field checks and final evidence. The checklist does not collect private reasoning. Exact quote matching checks text presence, which does not establish that a claim is correct.
 
-The offline parser uses explicit text patterns. For an optional LLM extraction, the user chooses an OpenAI Responses endpoint or an OpenAI-compatible Chat Completions endpoint and explicitly presses the send button. The prompt treats document contents as untrusted data and asks the model to ignore embedded instructions. Returned evidence quotes are checked against extracted page text. A mismatch is labeled unverified. Page-based extraction can miss scanned PDFs, tables, or layout context. Human review remains required.
+The benchmark records task time and accuracy. Time score equals the fastest recorded time for the same task divided by each run time. Efficiency is the weighted sum of time score and accuracy using 0.3 and 0.7, or 0.1 and 0.9. The normalization is a prototype choice. Group equivalent tasks and scopes before comparing. The included governance cases use simple pattern checks for contradictions, missing certificates, extra fees, and subjective framing. They need human review.
 
-The benchmark tab includes five small human tasks and a field-level answer-key comparison for three synthetic offers. It records one local operator's task time and accuracy. This is not a controlled study with procurement professionals, and the answer key is bundled with the prototype.
+## Inventory
 
-## Multi-period inventory simulation
+The main order tabs allocate one lot per supplier with linear programming and simulate uncertain arrivals. The policy lab makes repeated decisions using regular and emergency reorder points and order-up-to levels. Profit includes revenue, procurement, holding, lost sales, and fixed ordering costs.
 
-The inventory lab models regular `(s_r, S_r)` and emergency `(s_e, S_e)` policy thresholds for one product. It simulates normally distributed demand, a one-period early warning, regular-order lead time, supply interruption with regular receipts postponed, order capacity, sales revenue, procurement, holding cost, lost-sales penalty, and separate regular/emergency fixed costs.
+The hazard mode samples a warning while supply is normal and applies a capacity limit per order. The alternating mode draws positive rounded durations from normal distributions truncated at zero, with input means α and β and adjustable standard deviations. It also limits inventory plus outstanding orders to warehouse capacity. Rounding and truncation can change the realized means. A warning occurs one period before disruption. Receipts due during disruption are postponed. Regular and emergency lead times can be zero or enter the delayed receipt pipeline. Demand is independent normal demand clipped at zero. The model has one product and lost sales.
 
-The objective is mean cumulative simulated profit:
+FADO style search evaluates a grid over [0, C] with step γ. When the portfolio exceeds the candidate cap, it samples a subset. TASO style search uses a genetic algorithm with tournament selection, crossover, mutation and elitism. SHSO style selection screens user supplied policies using approximate pairwise intervals, a tolerance δ, error budget α and geometric spending factor λ. Selection can stop at the budget limit. This is not the published APUV algorithm and provides no certified PCS guarantee.
 
-`sales revenue − procurement cost − holding cost − lost-sales penalty − fixed order costs`.
+The LLM scenario builder proposes parameters for the fixed simulator. It checks JSON fields, bounds and a short simulation for nonnegative inventory, order capacity and no receipts during disruption. It does not generate or execute a new simulator. LLM calls require an endpoint and credentials and are only made on request.
 
-The simulation reports profit confidence intervals, service level, stockout probability, and order counts. It is a simplified lost-sales model and only generates one active disruption at a time.
+Profit intervals use a normal approximation. Bootstrap win-rate measures within-portfolio selection stability against the highest estimated portfolio mean. The dashboard and runner use paired resampling of aligned common-random-number paths. It does not establish global PCS or an exhaustive 100,000-replication oracle. The Wilson interval describes the bootstrap win count. Results depend on candidate coverage, replication counts, and assumptions.
 
-## Collaboration modes
-
-- **FADO-style:** directly search a coarse grid of policy thresholds using the simulator.
-- **TASO-style:** use a small genetic algorithm to search after the simulation model is specified.
-- **SHSO-style:** start from user-entered policy parameters and compare nearby candidates with an adaptive fixed-precision ranking-and-selection approximation.
-
-The SHSO selector is APUV-inspired, not an implementation of the exact published APUV procedure. The grid winner evaluated at high replication count is a simulation reference, not a global optimum proof. PCS is estimated by bootstrap macro-replications against the best mean among the evaluated modes; it does not establish a theoretical guarantee. Increase candidate coverage and replications for research use, keep seeds and settings, and report confidence intervals.
-
-## Evidence to collect for a defensible study
-
-- Offers with permission to analyze, independently checked labels, source-page references, and explicit currencies/units.
-- Multiple human participants, preregistered tasks, a reviewed answer key, and separate timing/accuracy records.
-- Demand and disruption distributions justified by observed data or clearly labeled assumptions.
-- Replication settings, random seeds, candidate-policy ranges, oracle method, confidence-interval method, and sensitivity analysis.
-- A review of provider terms and data handling before sending supplier documents to any hosted model.
+The offline runner sweeps γ, demand variance σ², mean normal duration α and mean disruption duration β. Charts average profit over the other settings. Each CSV row retains the scenario and seed. For a study, use independent replications, more extensive policy coverage and independently validated inputs.
