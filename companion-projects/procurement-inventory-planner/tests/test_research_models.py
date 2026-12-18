@@ -133,6 +133,9 @@ class InventoryTests(unittest.TestCase):
         paired = estimate_pcs(results, 20, 5, seed=4, paired=True)
         self.assertTrue(paired["paired"])
         self.assertEqual(paired["win_rate"], 1)
+        tied = estimate_pcs({"A": results["A"], "B": results["A"]}, 20, 5, seed=4, paired=True)
+        self.assertEqual(tied["reference_ties"], ["A", "B"])
+        self.assertEqual(tied["win_rate"], 1)
 
     def test_selection_uses_distinct_batch_streams(self) -> None:
         with patch("research_models.simulate_inventory_policy",

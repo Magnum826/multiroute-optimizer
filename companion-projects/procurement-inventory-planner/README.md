@@ -4,6 +4,10 @@ A Streamlit prototype for supplier bid evaluation and inventory planning under d
 
 ## Run the dashboard
 
+On Windows, double-click \`Start-SupplyShield.bat\` for the full Streamlit dashboard. On first use it creates a local environment and installs dependencies. Python and internet access for installation are required.
+
+Open \`dashboard.html\` for the standalone presentation dashboard. It includes editable offer text, landed-cost results, a local inventory policy comparison, and benchmark recording. The full Streamlit dashboard supports PDF uploads, optional OCR, live LLM calls, and additional research controls.
+
 From this folder in PowerShell
 
 ```powershell

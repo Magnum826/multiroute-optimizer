@@ -708,6 +708,8 @@ def estimate_pcs(policy_results: dict[str, dict], macro_replications: int = 100,
     if paired and len({len(policy_results[name]["profits"]) for name in names}) != 1:
         raise ValueError("Paired bootstrap requires equal numbers of aligned simulation paths.")
     truth = max(names, key=lambda name: policy_results[name]["mean_profit"])
+    best_mean = policy_results[truth]["mean_profit"]
+    reference_ties = [name for name in names if abs(policy_results[name]["mean_profit"] - best_mean) < 1e-9]
     rng = np.random.default_rng(seed)
     selected = 0
     wins = {name: 0 for name in names}
@@ -723,10 +725,10 @@ def estimate_pcs(policy_results: dict[str, dict], macro_replications: int = 100,
                 estimates[name] = float(sample.mean())
         winner = max(estimates, key=estimates.get)
         wins[winner] += 1
-        selected += winner == truth
+        selected += winner in reference_ties
     low, high = wilson_interval(selected, max(int(macro_replications), 1))
     rate = selected / int(macro_replications)
-    return {"reference_best": truth, "win_rate": rate, "pcs": rate, "ci_low": low, "ci_high": high,
+    return {"reference_best": truth, "reference_ties": reference_ties, "win_rate": rate, "pcs": rate, "ci_low": low, "ci_high": high,
             "wins": wins, "paired": paired, "label": "Within-portfolio bootstrap selection stability"}
 
 

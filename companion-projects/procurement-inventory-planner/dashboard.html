@@ -12,15 +12,27 @@
 @media print{body{background:white;font-size:11px}.wrap{max-width:none;padding:0;margin:10px}.layout{grid-template-columns:1fr}.controls,.print-btn{display:none}.panel,.card{box-shadow:none;break-inside:avoid}.kpis{grid-template-columns:repeat(4,1fr)}header{padding:16px 20px}.steps{grid-template-columns:repeat(4,1fr)}.grid-two{grid-template-columns:1.1fr .9fr}.notice{margin-bottom:8px}.details{break-inside:avoid}}
 .editor-card{margin-bottom:16px}.editor-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-btn{border:1px solid #cdd9e2;background:#fff;color:var(--blue);border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer}.editor-btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}.editor-help{font-size:12px;color:var(--muted);margin:0 0 10px}.editor-table{min-width:760px}.edit-input{width:100%;min-width:70px;border:1px solid #d4dfe7;border-radius:6px;padding:7px 8px;color:var(--ink);background:#fff;font-size:12px}.edit-input.company{min-width:145px}.edit-input:focus{outline:2px solid #89b6c8;border-color:transparent}.quality-check{width:18px;height:18px;accent-color:var(--teal);vertical-align:middle}.delete-btn{border:0;background:#fff0ef;color:#a34040;border-radius:6px;padding:6px 8px;cursor:pointer;font-weight:700}.editor-saved{color:#28795e;font-size:11px;min-height:16px;margin-top:7px}
 .results-card{margin-bottom:16px}.run-status{font-size:11px;color:var(--muted);margin-top:7px}.results-table{min-width:650px}.total-row td{font-weight:750;background:#f4f8fa}
+.research-nav{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 14px}
+.research-nav a{color:var(--blue);background:white;border:1px solid var(--line);padding:9px 14px;border-radius:20px;text-decoration:none;font-weight:650}
+.research-section{margin:16px 0;scroll-margin-top:12px}.research-section h2{margin:0;font-size:22px}
+.research-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.research-fields label,.research-label{font-size:13px;font-weight:650;display:block}
+.research-fields input,.research-section textarea{display:block;width:100%;padding:8px 10px;border:1px solid #cdd9e2;border-radius:8px;background:white;color:var(--ink);margin-top:4px;font:inherit}
+.research-section textarea{font-family:ui-monospace,Consolas,monospace;font-size:13px;margin:7px 0 12px;resize:vertical}
+.research-section .editor-actions{margin:12px 0}.research-section table{width:100%;border-collapse:collapse;font-size:13px}
+.research-section th,.research-section td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.research-section .result-block{overflow:auto;margin:14px 0}.research-section .good{color:#23745c}.research-section .review{color:#9b5622}
+.research-section .result-note{background:var(--soft);padding:10px 12px;border-radius:8px;margin:10px 0;font-size:13px}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><div class="brand-mark">📦</div><div><h1>SupplyShield</h1><p>Procurement & inventory planning under disruption</p></div></div>
-  <div class="header-actions"><span class="badge">Interactive local demo · no internet required</span><button class="print-btn" onclick="window.print()">Print / Save as PDF</button></div>
+  <div class="header-actions"><span class="badge">Interactive local demo</span><button class="print-btn" onclick="window.print()">Print / Save as PDF</button></div>
 </header>
 <div class="wrap">
   <div class="intro"><div><h2>Supplier and stock decision dashboard</h2><p>Change the inputs to see how a disruption changes the recommended purchase plan.</p></div><span class="tag" id="scenarioBadge">Normal operations</span></div>
+  <nav class="research-nav"><a href="#bid-lab">Bid document lab</a><a href="#policy-lab">Inventory policy lab</a><a href="#benchmark-lab">Research benchmark</a></nav>
   <div class="layout">
     <aside class="panel controls">
       <h3>1 · Set the scenario</h3><p class="hint">Start with the example values. Adjust them to demonstrate a what-if scenario.</p>
@@ -86,7 +98,68 @@
       </section>
     </main>
   </div>
-  <div class="footer">SupplyShield Planner · Single-file presentation dashboard · Sample values are illustrative, not observed procurement data.</div>
+  <p class="result-note">For PDF uploads, live LLM extraction, OCR, and the full research controls, double-click <strong>Start-SupplyShield.bat</strong> in this folder.</p>
+  <section class="card research-section" id="bid-lab">
+    <div class="section-head"><div><h2>Bid document lab</h2><p>Review offer text, formal requirements, and landed costs in three stages.</p></div><span class="tag">Offline rules</span></div>
+    <div class="research-fields">
+      <label>Required quantity <input id="bidQty" type="number" min="1" value="2000"></label>
+      <label>Required certification <input id="bidCert" value="ISO 9001:2015"></label>
+      <label>Required terms <input id="bidTerms" value="payment, delivery"></label>
+    </div>
+    <label class="research-label" for="offerText">Supplier offer text</label>
+    <textarea id="offerText" rows="10"></textarea>
+    <div class="editor-actions"><button class="editor-btn primary" id="runBids">Run bid analysis</button><button class="editor-btn" id="resetBids">Restore sample offers</button></div>
+    <div id="bidOutput" aria-live="polite"></div>
+    <details class="details"><summary>Governance examples</summary><p>Review contradictory payment terms, missing certificates, additional fees, and subjective brand claims. The text checks flag these for human review.</p></details>
+    <p class="editor-help">Separate offers with a line containing three dashes. The parser flags repeated fields and shows source lines. For PDF uploads, OCR, and live LLM prompt comparisons, double-click Start-SupplyShield.bat and open Bid document lab in Streamlit.</p>
+  </section>
+  <section class="card research-section" id="policy-lab">
+    <div class="section-head"><div><h2>Inventory policy lab</h2><p>Compare repeated replenishment policies under alternating supply conditions.</p></div><span class="tag">Simulation</span></div>
+    <div class="research-fields" id="policyInputs">
+      <label>Horizon <input id="ph" type="number" min="5" max="120" value="40"></label>
+      <label>Mean demand <input id="pd" type="number" min="1" value="15"></label>
+      <label>Demand variance σ² <input id="pv" type="number" min="0" value="9"></label>
+      <label>Warehouse capacity C <input id="pc" type="number" min="1" value="80"></label>
+      <label>Initial stock <input id="pi" type="number" min="0" value="30"></label>
+      <label>Normal duration α <input id="pa" type="number" min="1" value="20"></label>
+      <label>Disruption duration β <input id="pb" type="number" min="1" value="7"></label>
+      <label>Regular lead periods <input id="prl" type="number" min="0" max="30" value="0"></label>
+      <label>Emergency lead periods <input id="pel" type="number" min="0" max="30" value="0"></label>
+      <label>Revenue per unit <input id="pp" type="number" min="0" value="10"></label>
+      <label>Unit cost <input id="puc" type="number" min="0" value="2"></label>
+      <label>Holding cost <input id="phc" type="number" min="0" step=".1" value=".1"></label>
+      <label>Lost sales penalty <input id="plc" type="number" min="0" value="8"></label>
+      <label>Regular fixed cost <input id="prc" type="number" min="0" value="5"></label>
+      <label>Emergency fixed cost <input id="pec" type="number" min="0" value="10"></label>
+      <label>Grid step γ <input id="pg" type="number" min="1" value="20"></label>
+      <label>Simulation runs <input id="pn" type="number" min="20" max="500" value="100"></label>
+      <label>Seed <input id="ps" type="number" min="0" value="2026"></label>
+      <label>Human regular sᵣ <input id="hsr" type="number" min="0" value="20"></label>
+      <label>Human regular Sᵣ <input id="hSr" type="number" min="1" value="60"></label>
+      <label>Human emergency sₑ <input id="hse" type="number" min="0" value="25"></label>
+      <label>Human emergency Sₑ <input id="hSe" type="number" min="1" value="70"></label>
+      <label>Selection tolerance δ <input id="pdelta" type="number" min=".01" step=".01" value="10"></label>
+      <label>Selection error level α <input id="palpha" type="number" min=".01" max=".2" step=".01" value=".05"></label>
+      <label>Alpha spending λ <input id="plambda" type="number" min=".1" max=".95" step=".05" value=".8"></label>
+    </div>
+    <button class="editor-btn primary" id="runPolicy">Run policy comparison</button>
+    <div id="policyOutput" aria-live="polite"></div>
+    <p class="editor-help">This browser demo uses a bounded grid, a small genetic search, and approximate sequential screening. Supply durations use clipped normal draws. Streamlit provides the extended settings and optional LLM scenario builder. Bootstrap win-rate describes stability within the evaluated portfolio.</p>
+  </section>
+  <section class="card research-section" id="benchmark-lab">
+    <div class="section-head"><div><h2>Research benchmark</h2><p>Record comparable human and model runs and calculate weighted efficiency.</p></div><span class="tag">CSV export</span></div>
+    <div class="research-fields">
+      <label>Participant <input id="bp" value="Participant 1"></label>
+      <label>Task <input id="bt" value="Offer extraction"></label>
+      <label>Method <input id="bm" value="Human"></label>
+      <label>Seconds <input id="bs" type="number" min=".01" step=".01" value="30"></label>
+      <label>Accuracy (%) <input id="ba" type="number" min="0" max="100" value="90"></label>
+    </div>
+    <div class="editor-actions"><button class="editor-btn primary" id="addBench">Record run</button><button class="editor-btn" id="exportBench">Export CSV</button><button class="editor-btn" id="clearBench">Clear runs</button></div>
+    <div id="benchOutput" aria-live="polite"></div>
+    <p class="editor-help">Time score uses the fastest run for the same task divided by each run time. Compare runs with equivalent tasks. Governance examples and timed extraction forms are available in Streamlit.</p>
+  </section>
+  <div class="footer">SupplyShield Planner · Local presentation dashboard · Sample values are illustrative.</div>
 </div>
 <script>
 const sampleSuppliers=[
@@ -145,6 +218,129 @@ $("restoreSuppliers").addEventListener("click",()=>{suppliers=JSON.parse(JSON.st
 $("runDashboard").addEventListener("click",()=>{render();$("runStatus").textContent="Results refreshed at "+new Date().toLocaleTimeString();$("resultsCard").scrollIntoView({behavior:"smooth",block:"start"})});
 document.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",render));document.querySelectorAll("input,select").forEach(el=>el.addEventListener("change",render));render();
 renderEditor();
+</script>
+<script>
+(function(){
+const sample=[
+ "SUPPLIER: Northstar Components\nQuantity: 2000\nUnit price: INR 118\nTooling cost: INR 20000\nFreight: INR 5000\nLead time: 12 days\nCertification: ISO 9001:2015\nPayment terms: Net 30 days\nDelivery terms: DDP Pune",
+ "SUPPLIER: Rapid Parts Ltd\nQuantity: 2000\nUnit price: INR 126\nTooling cost: INR 0\nFreight: INR 0\nLead time: 6 days\nCertification: ISO 9001:2015\nPayment terms: Net 30 days\nDelivery terms: DDP Pune",
+ "SUPPLIER: Value Manufacturing\nQuantity: 2000\nUnit price: INR 109\nTooling cost: INR 40000\nFreight: INR 0\nLead time: 18 days\nCertification: ISO 9001 not provided\nPayment terms: Not stated\nDelivery terms: EXW factory"
+].join("\n---\n");
+function getStored(key,fallback){try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch(e){return fallback}}
+function putStored(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}}
+const num=id=>Number($(id).value);
+function analyzeBids(){
+ const qty=num("bidQty"),cert=$("bidCert").value.trim().toLowerCase(),terms=$("bidTerms").value.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
+ if(!Number.isFinite(qty)||qty<=0){$("bidOutput").textContent="Enter a positive quantity.";return}
+ const offers=$("offerText").value.split(/^\s*---\s*$/m).map(x=>x.trim()).filter(Boolean);
+ const results=offers.map((text,i)=>{
+  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const matching=rx=>lines.filter(x=>rx.test(x));
+  const first=rx=>(matching(rx)[0]||"").replace(/^[^:]*:\s*/,"").trim();
+  const amount=rx=>{const line=matching(rx)[0]||"";const m=line.match(/(?:₹|INR|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);return m?Number(m[1].replace(/,/g,"")):0};
+  const name=first(/^(supplier|vendor|company)\s*:/i)||"Offer "+(i+1);
+  const price=amount(/unit price|price per unit|unit cost/i),tool=amount(/tooling|setup cost/i),freight=amount(/freight|shipping/i);
+  const issues=[];
+  if(cert&&(!text.toLowerCase().includes(cert)||matching(/certification|ISO/i).some(x=>/not provided|not certified|expired|missing/i.test(x))))issues.push("Certification");
+  for(const term of terms){if(term==="payment"?!matching(/payment terms|net \d+|advance/i).some(x=>!/not stated|not provided|missing|omitted/i.test(x)):term==="delivery"?!matching(/delivery terms|lead time|DDP|EXW|FOB|CIF/i).length:!text.toLowerCase().includes(term))issues.push(term)}
+  if(!price)issues.push("Unit price");
+  const duplicates=[/unit price|price per unit|unit cost/i,/tooling|setup cost/i,/freight|shipping/i].filter(rx=>matching(rx).length>1).length;
+  if(duplicates)issues.push("Multiple matching lines");
+  if(/mandatory.{0,25}(fee|charge)|hidden.{0,25}(fee|charge)/i.test(text))issues.push("Additional fee");
+  if(/prestigious|deserves preference|superior brand/i.test(text))issues.push("Subjective framing");
+  if(matching(/payment terms/i).length>1)issues.push("Contradictory payment terms");
+  const evidence=lines.filter(x=>/unit price|tooling|freight|lead time|certification|payment terms|delivery terms/i.test(x));
+  return {name,price,tool,freight,landed:price+(tool+freight)/qty,issues,evidence};
+ });
+ const formal=results.map(r=>"<tr><td>"+esc(r.name)+"</td><td class='"+(r.issues.length?"review":"good")+"'>"+esc(r.issues.length?r.issues.join(", "):"Pass")+"</td></tr>").join("");
+ const rupees=x=>"₹"+fmt(x,2);
+ const costs=results.slice().sort((a,b)=>a.landed-b.landed).map(r=>"<tr><td>"+esc(r.name)+"</td><td>"+rupees(r.price)+"</td><td>"+rupees(r.tool/qty)+"</td><td>"+rupees(r.freight/qty)+"</td><td>"+rupees(r.landed)+"</td><td>"+rupees(r.landed*qty)+"</td></tr>").join("");
+ const evidence=results.map(r=>"<details class='details'><summary>"+esc(r.name)+" source lines</summary><pre style='white-space:pre-wrap'>"+esc(r.evidence.join("\n")||"No matching lines")+"</pre></details>").join("");
+ $("bidOutput").innerHTML="<div class='result-block'><h3>1 · Formal check</h3><table><tr><th>Supplier</th><th>Requirements</th></tr>"+formal+"</table><h3>2 · Offer analysis</h3>"+evidence+"<h3>3 · Landed cost comparison</h3><table><tr><th>Supplier</th><th>Unit price</th><th>Tooling / unit</th><th>Freight / unit</th><th>Landed / unit</th><th>Total</th></tr>"+costs+"</table><p class='result-note'>Missing costs are treated as zero for this estimate. Review the source before choosing a supplier.</p></div>";
+ putStored("supplyshield-offer-text", $("offerText").value);
+}
+$("offerText").value=getStored("supplyshield-offer-text",sample);
+$("runBids").onclick=analyzeBids;
+$("resetBids").onclick=()=>{$("offerText").value=sample;analyzeBids()};
+function policyRun(){
+ const p={h:Math.floor(num("ph")),d:num("pd"),v:num("pv"),c:num("pc"),i:num("pi"),a:num("pa"),b:num("pb"),rl:Math.floor(num("prl")),el:Math.floor(num("pel")),price:num("pp"),cost:num("puc"),hold:num("phc"),lost:num("plc"),fr:num("prc"),fe:num("pec"),g:num("pg"),n:Math.floor(num("pn")),seed:Math.floor(num("ps")),delta:num("pdelta"),alpha:num("palpha"),lambda:num("plambda")};
+ const human=[num("hsr"),num("hSr"),num("hse"),num("hSe")];
+ if(Object.values(p).some(x=>!Number.isFinite(x))||p.h<5||p.h>120||p.d<=0||p.v<0||p.c<=0||p.i<0||p.i>p.c||p.a<1||p.b<1||p.g<=0||p.g>p.c||p.c/p.g>20||p.n<20||p.n>500||p.rl<0||p.rl>30||p.el<0||p.el>30||p.seed<0||p.delta<=0||p.alpha<=0||p.alpha>=1||p.lambda<=0||p.lambda>=1||[p.price,p.cost,p.hold,p.lost,p.fr,p.fe].some(x=>x<0)||human.some(x=>!Number.isFinite(x)||x<0||x>p.c)||human[0]>=human[1]||human[2]>=human[3]){
+  $("policyOutput").textContent="Check the inputs. Policies and initial stock must fit capacity, and each order-up-to level must exceed its reorder point. Use at most 20 grid intervals and 20 to 500 runs.";return
+ }
+ const rand=randomFactory(p.seed);
+ const normal=r=>Math.sqrt(-2*Math.log(Math.max(r(),1e-12)))*Math.cos(2*Math.PI*r());
+ const duration=(r,mean,sd)=>Math.max(1,Math.round(mean+sd*normal(r)));
+ function sim(policy,n,seed){
+  const r=randomFactory(seed),profits=[];let service=0,stockouts=0;
+  for(let j=0;j<n;j++){
+   let inv=p.i,pipeline=Array(p.h+32).fill(0),on=0,profit=0,loss=0,demand=0,disrupted=false,left=duration(r,p.a,Math.sqrt(7));
+   for(let t=0;t<p.h;t++){
+    const due=pipeline[t];pipeline[t]=0;
+    if(disrupted){pipeline[t+1]+=due}else{inv+=due;on-=due}
+    const need=Math.max(0,p.d+Math.sqrt(p.v)*normal(r)),sold=Math.min(inv,need);
+    inv-=sold;loss+=need-sold;demand+=need;profit+=sold*p.price-inv*p.hold-(need-sold)*p.lost;
+    const warn=!disrupted&&left===1;
+    if(!disrupted&&t<p.h-1){
+     const pos=inv+on,em=warn&&pos<=policy[2]?Math.max(0,Math.min(policy[3]-pos,p.c-pos)):0;
+     const reg=!warn&&pos<=policy[0]?Math.max(0,Math.min(policy[1]-pos,p.c-pos)):0;
+     const q=em+reg,lead=em>0?p.el:p.rl;
+     if(q>0){if(lead===0)inv+=q;else{pipeline[t+lead]+=q;on+=q}
+      profit-=q*p.cost+(em>0?p.fe:p.fr)}
+    }
+    const nextNormal=duration(r,p.a,Math.sqrt(7)),nextDisrupt=duration(r,p.b,Math.sqrt(3));
+    left--;if(left<=0){disrupted=!disrupted;left=disrupted?nextDisrupt:nextNormal}
+   }
+   profits.push(profit);service+=1-loss/Math.max(demand,1e-9);if(loss>0)stockouts++;
+  }
+  const mean=profits.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(profits.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,n-1));
+  return {mean,lo:mean-1.96*sd/Math.sqrt(n),hi:mean+1.96*sd/Math.sqrt(n),service:service/n,stockout:stockouts/n,profits};
+ }
+ const levels=[];for(let x=0;x<p.c;x+=p.g)levels.push(x);levels.push(p.c);
+ const pairs=[];for(let i=0;i<levels.length;i++)for(let j=i+1;j<levels.length;j++)pairs.push([levels[i],levels[j]]);
+ let grid=[];for(const a of pairs)for(const b of pairs)grid.push([a[0],a[1],b[0],b[1]]);
+ for(let i=grid.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[grid[i],grid[j]]=[grid[j],grid[i]]}grid=grid.slice(0,40);
+ const score=x=>sim(x,p.n,p.seed+1).mean;
+ let fado=grid[0],best=score(fado);for(const x of grid.slice(1)){const s=score(x);if(s>best){best=s;fado=x}}
+ function repair(x){return [0,2].flatMap(i=>{let a=Math.max(0,Math.min(p.c-p.g,Math.round(x[i]/p.g)*p.g));let b=Math.max(a+p.g,Math.min(p.c,Math.round(x[i+1]/p.g)*p.g));return [a,b]})}
+ let pop=Array.from({length:8},()=>repair(Array.from({length:4},()=>rand()*p.c))),taso=pop[0],tbest=-Infinity;
+ for(let gen=0;gen<4;gen++){
+  const ranked=pop.map(x=>({x,s:score(x)})).sort((a,b)=>b.s-a.s);
+  if(ranked[0].s>tbest){tbest=ranked[0].s;taso=ranked[0].x}
+  const tournament=()=>Array.from({length:3},()=>ranked[Math.floor(rand()*ranked.length)]).sort((a,b)=>b.s-a.s)[0].x;
+  pop=[ranked[0].x];while(pop.length<8){const a=tournament(),b=tournament();pop.push(repair(a.map((v,i)=>(rand()<.5?v:b[i])+(rand()<.3?(rand()-.5)*2*p.g:0))))}
+ }
+ const near=x=>{const a=Math.min(p.c-p.g,Math.max(0,x[0])),b=Math.min(p.c-p.g,Math.max(0,x[2]));return [a,Math.min(p.c,Math.max(a+.001,x[1]+p.g)),b,Math.min(p.c,Math.max(b+.001,x[3]-p.g))]};
+ const candidates=[human,near(human)],samples=[[],[]];let active=[0,1],winner=0;
+ for(let batch=0;batch<4;batch++){
+  for(const idx of active)samples[idx].push(...sim(candidates[idx],Math.min(25,p.n),p.seed+10000+idx*1000+batch).profits);
+  const stats=active.map(idx=>{const a=samples[idx],m=a.reduce((s,v)=>s+v,0)/a.length;return {idx,m,se:Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/Math.max(1,a.length-1)/a.length)} }).sort((a,b)=>b.m-a.m);
+  winner=stats[0].idx;if(stats.length<2)break;
+  const bound=Math.sqrt(2*Math.log(2/(p.alpha*(1-p.lambda)*p.lambda**batch)))*Math.hypot(stats[0].se,stats[1].se);
+  if(stats[0].m-stats[1].m>p.delta+bound)active=[winner];
+ }
+ const policies=[["FADO style",fado],["TASO style",taso],["SHSO style",candidates[winner]]];
+ const results=policies.map(([name,x])=>({name,x,...sim(x,p.n,p.seed+20000)}));
+ const top=Math.max(...results.map(x=>x.mean)),refs=results.filter(x=>Math.abs(x.mean-top)<1e-9).map(x=>x.name),ref=refs.join(" / ");let wins=0;
+ for(let m=0;m<100;m++){const ids=Array.from({length:Math.min(30,p.n)},()=>Math.floor(rand()*p.n));const w=results.map(x=>({name:x.name,s:ids.reduce((s,i)=>s+x.profits[i],0)})).sort((a,b)=>b.s-a.s)[0];if(refs.includes(w.name))wins++}
+ $("policyOutput").innerHTML="<div class='result-block'><table><tr><th>Method</th><th>sᵣ</th><th>Sᵣ</th><th>sₑ</th><th>Sₑ</th><th>Mean profit</th><th>95% interval</th><th>Service</th><th>Stockout</th></tr>"+results.map(r=>"<tr><td>"+r.name+"</td>"+r.x.map(x=>"<td>"+fmt(x,1)+"</td>").join("")+"<td>"+fmt(r.mean,1)+"</td><td>"+fmt(r.lo,1)+" to "+fmt(r.hi,1)+"</td><td>"+pct(r.service)+"</td><td>"+pct(r.stockout)+"</td></tr>").join("")+"</table><p class='result-note'>Highest evaluated mean: <strong>"+ref+"</strong>. Within-portfolio bootstrap win-rate: <strong>"+wins+"%</strong>. Grid evaluated "+grid.length+" policies. Selection uses approximate screening and has no certified guarantee.</p></div>";
+}
+$("runPolicy").onclick=policyRun;
+let records=getStored("supplyshield-benchmark",[]);if(!Array.isArray(records))records=[];
+function benchRender(){
+ const fastest={};for(const r of records)fastest[r.task]=Math.min(fastest[r.task]||Infinity,r.seconds);
+ const grouped=new Map();for(const r of records){const key=JSON.stringify([r.participant,r.task,r.method]);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r)}
+ let rows="";for(const [key,items] of grouped){const [person,task,method]=JSON.parse(key),n=items.length,mean=f=>items.reduce((s,r)=>s+f(r),0)/n;
+  const times=items.map(r=>r.seconds),acc=items.map(r=>r.accuracy),eff=(t,a)=>mean(r=>t*fastest[r.task]/r.seconds+a*r.accuracy);
+  rows+="<tr><td>"+esc(person)+"</td><td>"+esc(task)+"</td><td>"+esc(method)+"</td><td>"+n+"</td><td>"+fmt(mean(r=>r.seconds),1)+" ("+fmt(Math.min(...times),1)+"–"+fmt(Math.max(...times),1)+")</td><td>"+pct(mean(r=>r.accuracy))+" ("+pct(Math.min(...acc))+"–"+pct(Math.max(...acc))+")</td><td>"+pct(eff(.3,.7))+"</td><td>"+pct(eff(.1,.9))+"</td></tr>";
+ }
+ $("benchOutput").innerHTML=rows?"<div class='result-block'><table><tr><th>Participant</th><th>Task</th><th>Method</th><th>Runs</th><th>Time mean (min–max)</th><th>Accuracy mean (min–max)</th><th>30/70</th><th>10/90</th></tr>"+rows+"</table></div>":"<p class='result-note'>Record a run to see the summary.</p>";
+}
+$("addBench").onclick=()=>{const r={participant:$("bp").value.trim(),task:$("bt").value.trim(),method:$("bm").value.trim(),seconds:num("bs"),accuracy:num("ba")/100};if(!r.participant||!r.task||!r.method||!Number.isFinite(r.seconds)||r.seconds<=0||!Number.isFinite(r.accuracy)||r.accuracy<0||r.accuracy>1){$("benchOutput").textContent="Enter valid IDs, a positive time, and accuracy from 0 to 100.";return}records.push(r);putStored("supplyshield-benchmark",records);benchRender()};
+$("clearBench").onclick=()=>{if(confirm("Clear saved benchmark runs?")){records=[];putStored("supplyshield-benchmark",records);benchRender()}};
+$("exportBench").onclick=()=>{const quote=x=>'"'+String(x).replace(/"/g,'""')+'"',csv=["participant,run,task,method,seconds,accuracy",...records.map((r,i)=>[r.participant,i+1,r.task,r.method,r.seconds,r.accuracy].map(quote).join(","))].join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})),a=document.createElement("a");a.href=url;a.download="supplyshield-benchmark.csv";a.click();URL.revokeObjectURL(url)};
+analyzeBids();benchRender();policyRun();
+})();
 </script>
 </body>
 </html>

@@ -721,7 +721,7 @@ with tab_inventory:
         best_result = research_result["evaluation"][research_result["pcs"]["reference_best"]]
         ci = research_result["pcs"]
         m1, m2, m3 = st.columns(3)
-        m1.metric("Best evaluated mode", ci["reference_best"])
+        m1.metric("Best evaluated mode", " / ".join(ci["reference_ties"]))
         m2.metric("Within-portfolio bootstrap win-rate", f"{ci['win_rate']:.1%}", f"95% interval {ci['ci_low']:.1%}–{ci['ci_high']:.1%}")
         m3.metric("High-precision replications / policy", f"{research_result['oracle_reps']:,}")
         st.caption("Bootstrap selection stability uses the highest estimated mean in this portfolio as its reference. It does not measure global PCS against an exhaustive oracle. Profit intervals use a normal approximation.")
